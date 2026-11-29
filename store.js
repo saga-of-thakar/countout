@@ -70,3 +70,8 @@ export async function exportAll() {
   }
   return out;
 }
+
+// Remove every set, photo and recording from this browser.
+export async function deleteAll() {
+  await tx(["sessions", "snapshots", "recordings"], "readwrite", (a, b, c) => { a.clear(); b.clear(); c.clear(); });
+}

@@ -60,6 +60,7 @@ h4{margin:0 0 8px;font-size:13px;color:var(--muted);text-transform:uppercase;let
 <header><h1 class="brand"><i></i>CountOut · Your sets</h1><div class="spacer"></div>
   <div class="seg" role="group" aria-label="Filter"><button data-f="all" aria-pressed="true">All</button><button data-f="squat" aria-pressed="false">Squats</button><button data-f="pushup" aria-pressed="false">Push-ups</button></div>
   <button class="btn" id="export" title="Download all your sets and photos as one file">Export</button>
+  <button class="btn" id="wipe" title="Delete every set and photo from this browser">Delete all</button>
   <a class="btn primary" href="./">← Back to coach</a></header>
 <p class="muted" style="margin:-8px 0 16px">🔒 Saved only in this browser, on this device – your sets and photos are never sent to the maker (Sagar Thakar) or anyone else. Clearing site data or switching browser/device starts fresh, so use Export to keep a copy.</p>
 <div id="top"></div>
@@ -68,7 +69,7 @@ h4{margin:0 0 8px;font-size:13px;color:var(--muted);text-transform:uppercase;let
 </div>
 <div id="lb" role="dialog" aria-modal="true" aria-label="Snapshot"><img alt=""><div></div></div>
 <script type="module">
-import {listSessions,snapshotURL,deleteSession,exportAll} from "./store.js?v=2026.11.29-4";
+import {listSessions,snapshotURL,deleteSession,exportAll,deleteAll} from "./store.js?v=2026.11.29-6";
 const TIPS={chest:"Keep your chest proud and weight in your heels; brace before you descend.",sag:"Squeeze glutes, brace abs – shoulders, hips and ankles in one line.",pike:"Lower your hips into a straight plank from head to heels.",partial:"Go a little deeper on every rep – match your best rep."};
 const LABEL={chest:"Chest up",sag:"Hips sagging",pike:"Hips too high",partial:"Not deep enough"};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -133,6 +134,7 @@ const lb=document.getElementById("lb");
 document.addEventListener("click",async e=>{const im=e.target.closest("img[data-cap]");if(im){lb.querySelector("img").src=im.src;lb.querySelector("div").textContent=im.dataset.cap+"  ·  click or Esc to close";lb.classList.add("on");return;}
   if(e.target.closest("#lb")){lb.classList.remove("on");return;}
   const del=e.target.closest("[data-del]");if(del&&confirm("Delete this set and its photos from this device?")){await deleteSession(del.dataset.del);ALL=ALL.filter(s=>s.id!==del.dataset.del);render();}
+  if(e.target.closest("#wipe")&&confirm("Delete ALL sets and photos from this browser? This can't be undone – use Export first if you want a copy.")){await deleteAll();ALL=[];render();}
   if(e.target.closest("#export")){const d=await exportAll();const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:"application/json"}));a.download="countout-export.json";a.click();}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")lb.classList.remove("on");});
 </script></body></html>
