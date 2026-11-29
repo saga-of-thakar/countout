@@ -8,7 +8,7 @@ const make = (ex, opts) => { const k = EXERCISES[ex].kind; return k === "cycle" 
 let fails = 0;
 for (const n of ["squat_side","squat_front","squat_angle45","pushup_side","pushup_front","pushup_angle45","squat_walkback",
                  "real/pushup_real_11544","real/squat_real_52106","real/squat_real_49038","real/lunge_real_52112",
-                 "jumpingjack_front","handraise_seated","plank_side","pushup_after_standing","handraise_hand_offscreen"]) {
+                 "jumpingjack_front","handraise_seated","plank_side","pushup_after_standing","handraise_hand_offscreen","handraise_portrait","squat_portrait"]) {
   const d = JSON.parse(readFile(`fixtures/${n}.json`)), faults = {}; let ended = null;
   const E = make(d.exercise, { aspect: d.aspect, on: (k, x) => { if (k === "rep" || k === "partial") x.faults.forEach(f => faults[f] = (faults[f] || 0) + 1);
     if (k === "fault" && EXERCISES[d.exercise].kind === "hold") faults[x.fault.id] = (faults[x.fault.id] || 0) + 1; if (k === "end") ended = x; } });

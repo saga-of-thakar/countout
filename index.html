@@ -51,11 +51,11 @@ kbd{font:12px ui-monospace,monospace;background:var(--panel2);border:1px solid v
   .bar{gap:8px;padding-bottom:8px}.brand .by{display:none}.hide-xs{display:none}
   .seg button{padding:8px 10px}.btn{padding:10px 14px}.brand{font-size:16px}.bar{flex-wrap:nowrap}
   #go{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:15;min-width:min(260px,70vw);padding:16px 22px;font-size:18px;border-radius:999px;box-shadow:0 10px 30px #000a}
-  #stage #cue{bottom:calc(84px + env(safe-area-inset-bottom))}#stage #chip{bottom:auto;top:8px;left:auto;right:46px;font-size:10px;padding:3px 6px}
+#stage #chip{bottom:auto;top:8px;left:auto;right:46px;font-size:10px;padding:3px 6px}
   .card{max-height:calc(100% - 90px);top:calc(50% - 36px)}
   #count .n{font-size:min(16vh,28vw)}#count .lbl{font-size:12px}
   #meter{width:28px;right:10px}#meter .goal::after{display:none}
-  #cue{font-size:min(5vh,7vw);bottom:calc(3vh + env(safe-area-inset-bottom))}
+
   .card{padding:18px 16px;min-width:0;width:calc(100vw - 20px);max-height:86%}
   .card h2{font-size:19px}.checks{gap:8px;margin:10px 0 4px}.checks li{font-size:15px;gap:9px}.checks li .b{width:22px;height:22px;font-size:12px}
   #cardSetup .privacy,#cardSetup kbd{display:none}.card p{font-size:14px}
@@ -68,7 +68,7 @@ kbd{font:12px ui-monospace,monospace;background:var(--panel2);border:1px solid v
 #stage.replay video{display:none}
 #stage.badframe::after{content:"";position:absolute;inset:0;border:6px solid var(--warn);pointer-events:none;border-radius:2px}
 #stage.file video,#stage.file canvas#c{transform:none}
-#stage.carded #meter,#stage.carded #cue,#stage.carded #count{opacity:.12;transition:opacity .3s}
+#stage.carded #meter,#stage.carded #count{opacity:.12;transition:opacity .3s}
 /* HUD */
 .hud{position:absolute;pointer-events:none}
 #count{top:2vh;left:2.5vw;line-height:.85;text-shadow:0 4px 24px #000a}
@@ -82,8 +82,7 @@ kbd{font:12px ui-monospace,monospace;background:var(--panel2);border:1px solid v
 #meter .goal{position:absolute;left:-10px;right:-10px;height:3px;background:var(--good);box-shadow:0 0 12px var(--good)}
 #meter .goal::after{content:"TARGET";position:absolute;right:calc(100% + 6px);top:-8px;font:700 11px/1 system-ui;letter-spacing:.1em;color:var(--good)}
 #meter .ang{position:absolute;left:50%;transform:translate(-50%,-50%);font:800 min(2.4vh,14px)/1 system-ui;background:#000c;padding:4px 6px;border-radius:6px;white-space:nowrap}
-#cue{left:50%;bottom:4vh;transform:translateX(-50%);font-size:min(6.5vh,6vw);font-weight:900;letter-spacing:-.01em;padding:.25em .7em;border-radius:18px;background:#000b;backdrop-filter:blur(6px);opacity:0;transition:opacity .2s;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
-#cue.show{opacity:1}#cue.good{color:var(--good)}#cue.bad{color:var(--bad)}#cue.warn{color:var(--warn)}
+
 #chip{left:1.5vw;bottom:1.5vh;font-size:12px;color:#ffffffa0;background:#0008;padding:5px 9px;border-radius:8px}
 #flash{inset:0;border:0 solid var(--good);transition:border-width .25s}
 #flash.on{border-width:10px}#flash.bad{border-color:var(--bad)}
@@ -120,7 +119,7 @@ kbd{font:12px ui-monospace,monospace;background:var(--panel2);border:1px solid v
   #stage .tile{flex-direction:row;align-items:center;gap:8px;padding:10px;min-height:0}
   #stage .tile .ic{font-size:18px}#stage .tile b{font-size:14px;white-space:nowrap}#stage .tile small{display:none}
   .tile[data-tile=jumpingjack] b::after,.tile[data-tile=plank] b::after{content:" β";color:var(--warn);font-size:11px}
-  #cardIdle .row{display:none}            /* the big bottom Start button is used on phones */
+  #cardIdle .row .kbdhint{display:none}
   .privacy{margin-top:6px;font-size:12px}.privacy .long{display:none}
   #cardIdle{top:calc(50% - 40px);max-height:calc(100% - 110px)}
 }
@@ -142,7 +141,7 @@ kbd{font:12px ui-monospace,monospace;background:var(--panel2);border:1px solid v
   .card{top:50%;max-height:calc(100% - 16px);width:min(640px,calc(100vw - 200px));padding:14px 16px}
   .card h2{font-size:18px}.stats{grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.stat{padding:6px 8px}.stat b{font-size:22px}.stat span{font-size:10px}
   .shots{grid-template-columns:repeat(3,1fr)}
-  #stage #cue{bottom:12px;font-size:6vh}#stage #chip{display:none}
+#stage #chip{display:none}
 }
 
 
@@ -163,6 +162,60 @@ kbd{font:12px ui-monospace,monospace;background:var(--panel2);border:1px solid v
 }
 @media (max-height:500px){
   #stage .card{left:12px;right:186px;width:auto;top:8px;transform:none;max-height:calc(100% - 16px);overflow:auto;min-width:0}
+}
+
+/* ---- welcome: camera stays visible; demo floats over it; panel docks ---- */
+html,body,.bar,#stage{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#demoHud{left:50%;top:16px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:#000a;backdrop-filter:blur(8px);border:1px solid #ffffff22;border-radius:18px;padding:10px 16px;max-width:calc(100vw - 32px)}
+#demoHud .dq{font-size:17px;font-weight:600}#demoHud .dc{font-size:36px;font-weight:900;color:var(--good);line-height:1;font-variant-numeric:tabular-nums}#demoHud .dc small{font-size:16px;color:#ffffffaa}
+#stage.idle #count,#stage.idle #meter{display:none}
+#cardIdle{left:24px;top:auto;bottom:24px;transform:none;width:min(420px,calc(100vw - 48px));min-width:0;padding:16px 18px}
+#cardIdle h2{font-size:18px;margin:0 0 4px}
+#idleGo{width:100%;font-size:18px;padding:13px}#cardIdle .row{margin-top:10px}
+@media (max-width:700px) and (min-height:501px){
+  #stage #cardIdle{left:0;right:0;bottom:0;top:auto;width:auto;transform:none;border-radius:20px 20px 0 0;max-height:56%;padding:12px 14px calc(12px + env(safe-area-inset-bottom));border-bottom:0}
+  #stage #cardIdle h2{font-size:15px;color:var(--muted);font-weight:600}
+  #demoHud{top:10px}#demoHud .dq{font-size:15px}#demoHud .dc{font-size:30px}
+}
+@media (max-height:500px){
+  #stage #cardIdle{left:auto;right:12px;top:8px;bottom:8px;width:min(380px,48vw);transform:none;max-height:none}
+  #stage #cardIdle .tiles{grid-template-columns:repeat(3,1fr)}
+  #demoHud{left:16px;transform:none;top:8px}
+}
+
+/* idle strip: between toolbar and camera – nothing overlaps the camera on the welcome screen */
+#idleStrip{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--bg)}
+#idleStrip .isl{flex:1;min-width:0}#idleStrip .dq{font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#idleStrip .dc{font-weight:900;color:var(--good);font-size:18px;font-variant-numeric:tabular-nums}
+#idleStrip .ipv{font-size:12px;color:var(--muted);margin-top:3px}
+#idleStrip #idleGo{flex:none;padding:12px 22px;font-size:17px;width:auto}
+#stage.idle #count,#stage.idle #meter{display:none}
+@media (max-width:700px){#idleStrip{padding:8px 12px}#idleStrip .dq{font-size:15px}#idleStrip .ipv{font-size:11px}}
+
+/* setup also lives above the camera, so you can see yourself fit in the frame */
+#cardSetup{display:flex;align-items:center;gap:12px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--bg)}
+#cardSetup.hidden{display:none}
+#cardSetup .ss-l{flex:1;min-width:0}#cardSetup .ss-t{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cardSetup .checks{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0 0;padding:0;list-style:none}
+#cardSetup .checks li{font-size:13px;font-weight:700;gap:6px;color:var(--muted);display:flex;align-items:center}
+#cardSetup .checks li .b{width:18px;height:18px;font-size:11px;border-width:2px}
+#cardSetup .setupcd{margin:0;flex-direction:column;align-items:center;gap:0}#cardSetup #setupHint{font-size:11px}#cardSetup #setupCount{font-size:34px;line-height:1}
+@media (max-width:700px){#cardSetup{padding:6px 12px}#cardSetup .ss-t #setupS{display:none}}
+
+/* cue band: above the camera during a set – big enough to read from 2–3 m */
+#cueBand{height:56px;display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--line);background:var(--bg)}
+#cueBand.hidden{display:none}
+#cueBand #cue{font-size:30px;font-weight:900;letter-spacing:-.01em;opacity:.25;transition:opacity .15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:94vw;color:var(--muted)}
+#cueBand #cue.show{opacity:1;color:var(--text)}#cueBand #cue.good{color:var(--good)}#cueBand #cue.bad{color:var(--bad)}#cueBand #cue.warn{color:var(--warn)}
+@media (max-width:700px){#cueBand{height:46px}#cueBand #cue{font-size:22px}}
+@media (max-height:500px){#cueBand{height:38px}#cueBand #cue{font-size:20px}}
+
+#footBar{display:none}
+@media (max-width:700px) and (min-height:501px){
+  #footBar{display:flex;justify-content:center;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+  #footBar:empty,#footBar:has(#go.hidden){display:none}
+  #footBar #go{position:static;transform:none;width:100%;max-width:420px;min-width:0;box-shadow:none}
+  #stage .card{max-height:calc(100% - 20px)}
 }
 </style></head>
 <body>
@@ -189,57 +242,54 @@ kbd{font:12px ui-monospace,monospace;background:var(--panel2);border:1px solid v
 
     <div class="srow" id="flipRow"><span>Camera</span><button class="btn" id="flip">Switch camera</button></div>
     <div class="srow"><a href="report.html">My sets &amp; history →</a><button class="btn" id="dlAll">Download my history</button></div>
-    <p class="muted" style="font-size:12px;margin:8px 0 0">Version <span id="buildNo"></span>. History is kept only in this browser on this device. Clearing site data or switching browser/device starts fresh – download a copy to keep it.</p>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">Version <span id="buildNo"></span> · camera <span id="camRes">–</span>. History is kept only in this browser on this device. Clearing site data or switching browser/device starts fresh – download a copy to keep it.</p>
   </div>
 </div>
+<div id="idleStrip" class="hidden">
+  <div class="isl"><div class="dq">✋ <span id="demoT"><b>Try it:</b> raise your hand</span> <span class="dc"><span id="demoN">0</span>/3</span></div>
+    <div class="ipv">📷 Nothing is recorded until you tap Start · 🔒 stays on this device</div>
+    <a href="#" id="nothingDl" class="hidden" style="font-size:12px">Nothing got counted? Download that attempt to report it</a></div>
+  <button class="btn primary" id="idleGo">Start</button>
+</div>
+<div id="cardSetup" class="hidden">
+  <div class="ss-l"><div class="ss-t"><b id="setupT">Get into position</b> <span id="setupS" class="muted"></span></div>
+    <ul class="checks"><li id="ck1"><span class="b">✓</span><span id="ck1t">In the frame</span></li><li id="ck2"><span class="b">✓</span><span id="ck2t">Legs visible</span></li><li id="ck3"><span class="b">✓</span><span id="ck3t">Stand tall</span></li></ul></div>
+  <div class="setupcd"><span class="muted" id="setupHint">Starting in</span><span id="setupCount">5</span></div>
+</div>
+<div id="cueBand" class="hidden"><div id="cue" role="status"></div></div>
 <div id="stage">
   <video id="v" autoplay playsinline muted></video>
   <canvas id="c"></canvas>
   <div class="hud" id="flash"></div>
   <div class="hud" id="count" aria-live="polite"><div><span class="n" id="n">0</span><span class="of" id="of">/10</span></div><div class="lbl">reps</div><div class="part hidden" id="part"></div></div>
   <div class="hud" id="meter" aria-hidden="true"><div class="fill" id="mfill"></div><div class="goal" id="mgoal"></div><div class="ang" id="mang">–</div></div>
-  <div class="hud" id="cue" role="status"></div>
   <div class="hud" id="chip">Loading…</div>
   <div id="countdown" class="hidden"></div>
   <!-- loading / error -->
-  <div class="card" id="cardLoad"><h2><span class="spin"></span><span id="loadT">Starting camera…</span></h2><p id="loadS">Starting up…</p>
+  <div class="card hidden" id="cardLoad"><h2><span class="spin"></span><span id="loadT">Starting camera…</span></h2><p id="loadS">Starting up…</p>
     <div class="privacy">🔒<span><b>Private by design.</b> Your camera video and workout results never leave this device – nothing about you is sent to the maker (Sagar Thakar) or anyone else. No account, no tracking. The app and its pose model are downloaded when the page opens (from GitHub, jsDelivr and Google); after that it runs entirely in your browser. Your history is saved only in this browser – download a copy anytime from ⚙ Settings.</span></div></div>
   <!-- setup checklist -->
   <div class="card hidden" id="exSheet" role="dialog" aria-label="Choose an exercise"><h2>Choose an exercise</h2><div class="tiles" id="tilesSheet"></div></div>
-  <div class="card hidden" id="cardIdle"><h2>Ready when you are</h2>
-    <div class="demo" id="demo">✋ <span id="demoT"><b>Try it:</b> raise your hand above your head</span><span class="dn"><span id="demoN">0</span>/3</span></div>
-    <div class="tiles" id="tilesIdle"></div>
-    <div class="row"><button class="btn primary" id="idleGo" style="font-size:18px;padding:12px 26px">Start</button><span class="muted hide-sm kbdhint"><kbd>Space</kbd></span></div>
-    <a href="#" id="nothingDl" class="hidden" style="display:block;font-size:13px;margin:4px 0">Nothing got counted? Download that attempt's movement data to report it</a>
-    <div class="privacy">📷<span><b>Nothing is recorded until you tap Start.</b><span class="long"> During a set it keeps photos only of reps to fix and your best rep – on this device, deletable anytime in My sets.</span></span></div>
-    <div class="privacy">🔒<span>Video and results never leave this device<span class="long"> – nothing is sent to the maker (Sagar Thakar) or anyone else</span>.</span></div>
-  </div>
-  <div class="card hidden" id="cardSetup"><h2 id="setupT">Get into position</h2><p id="setupS"></p>
-    <ul class="checks">
-      <li id="ck1"><span class="b">✓</span><span id="ck1t">In the frame</span></li>
-      <li id="ck2"><span class="b">✓</span><span id="ck2t">Hips, knees and ankles visible</span></li>
-      <li id="ck3"><span class="b">✓</span><span id="ck3t">In start position</span></li>
-    </ul>
-    <div class="setupcd"><span class="muted" id="setupHint">Starting in</span><span id="setupCount">5</span></div>
-    <div class="privacy">🔒<span>Your video and results never leave this device – nothing is sent to the maker (Sagar Thakar) or anyone else.</span></div>
-  </div>
+  <div class="card hidden" id="cardIdle"><div class="tiles" id="tilesIdle"></div></div>
+
   <!-- summary -->
   <div class="card hidden" id="cardSum" aria-live="polite"></div>
 </div>
 
+<div id="footBar"></div>
 <script type="module">
 import {FilesetResolver,PoseLandmarker} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
-import {RepEngine,CycleEngine,HoldEngine,EXERCISES,measure} from "./engine.js?v=2026.11.29-14";
-import {saveSession,saveSnapshot,saveRecording,exportAll} from "./store.js?v=2026.11.29-14";
+import {RepEngine,CycleEngine,HoldEngine,EXERCISES,measure} from "./engine.js?v=2026.11.29-18";
+import {saveSession,saveSnapshot,saveRecording,exportAll} from "./store.js?v=2026.11.29-18";
 
 const $=id=>document.getElementById(id);
 const IDS=[11,12,13,14,15,16,23,24,25,26,27,28];
-const BUILD="2026.11.29-14";
+const BUILD="2026.11.29-18";
 const pct=a=>Math.max(0,Math.min(100,Math.round((180-a)/0.9)));   // depth score: 100% = hips at knee level / shoulders at half height
 const Q=new URLSearchParams(location.search), REPLAY=Q.get("replay"), VIDEO=Q.get("video"), SPEED=+(Q.get("speed")||1);
 const store={get(k,d){try{const v=localStorage.getItem("fc."+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("fc."+k,JSON.stringify(v))}catch{}}};
 const st={targetHold:store.get("targetHold",30),facing:"user",ex:store.get("ex","squat"),target:store.get("target",10),voice:store.get("voice",true),auto:store.get("autostart2",false),
-  mode:"–",state:"loading",engine:null,setStart:0,readySince:null,cueUntil:0,missingSince:null,snaps:[],best:null,rec:[],lastSaved:null,fps:0,finishing:false};
+  mode:"–",state:"idle",engine:null,setStart:0,readySince:null,cueUntil:0,missingSince:null,snaps:[],best:null,rec:[],lastSaved:null,fps:0,finishing:false};
 const v=$("v"),c=$("c"),ctx=c.getContext("2d");
 let pl=null,W=640,H=480;
 const diag=()=>{};   // no telemetry
@@ -266,8 +316,10 @@ function unlockVoice(){
 document.addEventListener("pointerdown",unlockVoice,{once:true});document.addEventListener("keydown",unlockVoice,{once:true});
 
 /* ---------- UI helpers ---------- */
+function demoStatus(t){const el=$("demoT");if(!el)return;if(t){el.dataset.wait="1";el.innerHTML=`<span class="spin" style="width:16px;height:16px;border-width:2px;margin-right:6px"></span>${t}`;$("demoN").parentElement.style.visibility="hidden";}
+  else if(el.dataset.wait){delete el.dataset.wait;el.innerHTML="<b>Try it:</b> raise your hand";$("demoN").parentElement.style.visibility="visible";}}
 function show(id,on){$(id).classList.toggle("hidden",!on);}
-function cue(text,cls="",ms=1600){const e=$("cue");e.textContent=text;e.className="hud show "+cls;st.cueUntil=performance.now()+ms;}
+function cue(text,cls="",ms=1600){const e=$("cue");e.textContent=text;e.className="show "+cls;st.cueUntil=performance.now()+ms;clearTimeout(st.cueT);st.cueT=setTimeout(()=>{if(performance.now()>=st.cueUntil)e.className="";},ms);}
 function flash(bad){const f=$("flash");f.className="hud on"+(bad?" bad":"");setTimeout(()=>f.className="hud",260);}
 const SHORT={squat:"Squats",pushup:"Push-ups",lunge:"Lunges",jumpingjack:"Jacks",plank:"Plank"};
 const KIND=()=>EXERCISES[st.ex].kind||"depth";
@@ -285,7 +337,8 @@ function syncControls(){document.querySelectorAll(".seg button").forEach(b=>b.se
   if(st.state==="active"){g.textContent="Finish set";g.className="btn stop";}
   else if(st.state==="setup"||st.state==="countdown"){g.textContent="Cancel";g.className="btn";}
   else {g.textContent=st.state==="summary"?"Next set":"Start";g.className="btn primary";}
-  g.classList.toggle("hidden",st.state==="idle"&&!matchMedia("(max-width:700px), (max-height:500px)").matches);
+  g.classList.toggle("hidden",st.state==="idle");
+  show("idleStrip",st.state==="idle");show("cueBand",st.state==="active");show("cardIdle",false);document.getElementById("stage").classList.toggle("idle",st.state==="idle");
   setCount();
   const card=["setup","summary","loading","error","idle"].includes(st.state);
   document.getElementById("stage").classList.toggle("carded",card);}
@@ -377,11 +430,11 @@ function enterSetup(){keepAwake(true);show("cardIdle",false);show("exSheet",fals
   const floor=st.ex==="pushup"||st.ex==="plank";
   const phone=matchMedia("(pointer:coarse)").matches;
   $("setupS").textContent=phone?(floor?"Phone on the floor at your side, 1.5–2 m away.":"Phone propped up, 2–3 m away."):E.setup+" Started at the laptop? Walk back and stand still for 2 seconds."+(E.beta?" (Beta – not yet checked on real footage.)":"");
-  $("ck2t").textContent=CHECK2[st.ex][1]+(st.mode==="CPU-2D"&&st.ex==="squat"?" – side-on needed in basic mode":"");
+  $("ck2t").textContent=(CHECK2[st.ex]||[null,"Body visible"])[1]+(st.mode==="CPU-2D"&&st.ex==="squat"?" – side-on needed in basic mode":"");
   $("ck3t").textContent=E.readyText;
   say({squat:"Get into position. Stand tall.",pushup:"Get into a high plank.",lunge:"Get into position. Stand tall.",jumpingjack:"Face the camera, arms by your sides.",plank:"Get into a plank."}[st.ex],{force:true});
   // the tap on Start is the trigger: count down, then go
-  const total=REPLAY?1:(phone&&floor?8:5);let k=total;const run=st.cdRun=Symbol();$("setupCount").textContent=k;
+  const total=Q.get("cd")?+Q.get("cd"):REPLAY?1:(phone&&floor?8:5);let k=total;const run=st.cdRun=Symbol();$("setupCount").textContent=k;
   const tick=()=>{if(st.state!=="setup"||st.cdRun!==run)return;if(k<=0){show("cardSetup",false);goActive();return;}
     $("setupCount").textContent=k;if(k<=3)say(String(k),{force:true});k--;setTimeout(tick,1000/SPEED);};setTimeout(tick,REPLAY?10:1000);
   syncControls();}
@@ -395,7 +448,7 @@ function goActive(){keepAwake(true);["cardIdle","exSheet","cardSum","cardSetup"]
 async function finish(reason="manual"){
   if(st.state!=="active"||st.finishing)return;
   const E=st.engine, X=EXERCISES[st.ex], secs=Math.round((Date.now()-st.setStart)/1000);
-  if(E.reps+E.partials===0&&!(E.goodMs>0)){st.state="idle";keepAwake(false);show("cardIdle",true);syncControls();cue("No reps counted – nothing saved","warn",2500);window.FC.lastSummary=null;
+  if(E.reps+E.partials===0&&!(E.goodMs>0)){st.state="idle";keepAwake(false);syncControls();cue("No reps counted – nothing saved","warn",2500);window.FC.lastSummary=null;
     const rec=st.rec.slice(),ex=st.ex;if(rec.length){const n=$("nothingDl");show("nothingDl",true);n.onclick=e=>{e.preventDefault();const a=document.createElement("a");
       a.href=URL.createObjectURL(new Blob([JSON.stringify({build:BUILD,exercise:ex,aspect:W/H,note:"nothing counted",frames:rec})],{type:"application/json"}));a.download=`countout-recording-${ex}-nothing-counted.json`;a.click();};}
     return;}
@@ -450,43 +503,43 @@ function renderSummary(sum,saveLine){const X=EXERCISES[sum.exercise];const card=
 
 /* ---------- framing ---------- */
 function framingMsg(m){const c=(m.cut||[]).filter(p=>p!=="head");if(!c.length)return null;
-  if(c.length===1&&c[0]==="feet")return "Step back – your feet are cut off";
-  if(c.includes("knees")||c.includes("feet"))return "I can't see your legs – step back or clear the way";
-  if(c.includes("shoulders"))return "Step back – your shoulders are cut off";
-  return "Move so your whole body fits in the frame";}
+  if(c.length===1&&c[0]==="feet")return "Step back – feet cut off";
+  if(c.includes("knees")||c.includes("feet"))return "Step back – show your legs";
+  if(c.includes("shoulders"))return "Step back – shoulders cut off";
+  return "Fit your whole body in";}
 
 /* ---------- per-frame ---------- */
-function onFrame(L,t,Wd=null){
+function onFrame(L,t,Wd=null){ window.__lastL=L||window.__lastL;
   const E=st.engine; if(!E)return;
   ctx.clearRect(0,0,W,H); if(REPLAY)bg(ctx,W,H);
   if(!L&&st.state==="setup"){$("ck1t").textContent="Step into the frame";["ck1","ck2","ck3"].forEach(i=>$(i).classList.remove("ok"));st.readySince=null;}
-  if(!L){ if(st.state==="active"&&E.reps+E.partials===0&&!(E.goodMs>0)&&Date.now()-st.setStart>30000){st.state="idle";show("cardIdle",true);syncControls();cue("No one seen – tap Start when you're ready","warn",3000);keepAwake(false);return;}
+  if(!L){ if(st.state==="active"&&E.reps+E.partials===0&&!(E.goodMs>0)&&Date.now()-st.setStart>30000){st.state="idle";syncControls();cue("No one seen – tap Start when you're ready","warn",3000);keepAwake(false);return;}
     if(st.state==="active"){st.missingSince??=t; if(t-st.missingSince>6000&&E.reps+E.partials>0)finish("left frame");
       if(performance.now()>st.cueUntil)cue("Step back into view","warn",600);} setMeter(null); return; }
   st.missingSince=null;
   const faulting=Object.keys(E.faultSince||{}).length>0;
   drawSkeleton(ctx,L,W,H,{color:faulting&&st.state==="active"?"#f87171":"#7dd3fc"});
   if(st.state==="idle"&&(!REPLAY||Q.get("demo"))){st.demo??=new CycleEngine("handraise",{aspect:W/H,on:(k,d)=>{if(k!=="rep")return;const n=st.demo.reps;$("demoN").textContent=n;flash(false);
-      say(String(n),{force:true});if(n===3){$("demoT").innerHTML="<b>Nice – it's tracking you!</b>";say("Nice. It's tracking you.",{key:"demo"});$("idleGo").classList.add("pulse");$("go").classList.add("pulse");}}});
+      say(String(n),{force:true});if(n===3){$("demoT").innerHTML="<b>Nice – it's tracking you!</b> Pick an exercise ▾ and tap Start";say("Nice. It's tracking you.",{key:"demo"});$("idleGo").classList.add("pulse");$("go").classList.add("pulse");}}});
     st.demo.step(L,t,Wd);return;}
   if(st.state==="setup"){const mm=measure(L,W/H,Wd);mm.ready=E.readyCheck(mm);
-    const c1=EXERCISES[st.ex].floor?mm.floorBody:mm.fullBody,c2=CHECK2[st.ex][0](mm),c3=mm.ready;
+    const c1=EXERCISES[st.ex].floor?mm.floorBody:mm.fullBody,c2=(CHECK2[st.ex]?CHECK2[st.ex][0](mm):true),c3=mm.ready;
     $("ck1").classList.toggle("ok",!!c1);$("ck2").classList.toggle("ok",!!c2);$("ck3").classList.toggle("ok",!!c3);
-    const fm=EXERCISES[st.ex].floor?(mm.floorBody?null:"Move back so your head, hips and hands are in view"):framingMsg(mm);$("ck1t").textContent=fm||"In the frame";$("stage").classList.toggle("badframe",!!fm);
+    const fm=EXERCISES[st.ex].floor?(mm.floorBody?null:"Move back – show head, hips and hands"):framingMsg(mm);$("ck1t").textContent=fm||"In the frame";$("stage").classList.toggle("badframe",!!fm);
     if(fm)say(fm,{key:"frame",gap:8000});
     setMeter(st.ex==="squat"?mm.knee:mm.elbow);
 
     return;}
   if(st.state==="active"){
     const m=E.step(L,t,Wd); setMeter(m.angle??null); st.activeT0??=t;
-    if(E.reps+E.partials===0&&!(E.holdMs>0)&&t-st.activeT0>30000){st.state="idle";show("cardIdle",true);syncControls();cue("No reps seen – tap Start when you're ready","warn",3000);keepAwake(false);return;
+    if(E.reps+E.partials===0&&!(E.holdMs>0)&&t-st.activeT0>30000){st.state="idle";syncControls();cue("No reps seen – tap Start when you're ready","warn",3000);keepAwake(false);return;
       enterSetup();st.armed=false;
       $("setupHint").textContent="Paused – no reps seen. Step out of position and back in, or press Space.";return;}
     if(st.rec.length<6000)st.rec.push([Math.round(t),...IDS.flatMap(i=>[+L[i].x.toFixed(4),+L[i].y.toFixed(4),+(L[i].visibility??1).toFixed(2)]),...(Wd?IDS.flatMap(i=>[+Wd[i].x.toFixed(4),+Wd[i].y.toFixed(4),+Wd[i].z.toFixed(4)]):[])]);
     if(m.inPosition===false&&E.phase==="up"&&!(E.reps+E.partials)){if(performance.now()>st.cueUntil)cue(EXERCISES[st.ex].readyText,"warn",900);}
     const core=["squat","lunge"].includes(st.ex)?["hips","knees"]:["shoulders","hips"], lost=core.some(p=>m.cut.includes(p));
     if(lost){st.lostSince??=t; if(t-st.lostSince>700){const fm=framingMsg(m)||"Step back into the frame";$("stage").classList.add("badframe");
-      if(performance.now()>st.cueUntil)cue("Paused – "+fm,"warn",900); say(fm,{key:"frame",gap:5000});}}
+      if(performance.now()>st.cueUntil)cue(fm,"warn",900); say(fm,{key:"frame",gap:5000});}}
     else{st.lostSince=null;$("stage").classList.remove("badframe");}
     if(KIND()!=="hold"&&E.reps+E.partials>0&&E.lastActivity&&t-E.lastActivity>12000)finish("idle");
   } else setMeter(null);
@@ -504,7 +557,7 @@ let detect=null;
 const MN=[[0,0],[5,11],[6,12],[7,13],[8,14],[9,15],[10,16],[11,23],[12,24],[13,25],[14,26],[15,27],[16,28]];
 function loadScript(src){return new Promise((r,j)=>{const e=document.createElement("script");e.src=src;e.onload=r;e.onerror=()=>j(new Error("Couldn't load "+src));document.head.appendChild(e);});}
 async function initMoveNet(){
-  $("loadT").textContent="Loading the CPU pose model…";
+  demoStatus("Getting ready…");
   for(const u of ["https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-core@4.22.0/dist/tf-core.min.js","https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-converter@4.22.0/dist/tf-converter.min.js",
     "https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-wasm@4.22.0/dist/tf-backend-wasm.min.js","https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js"])await loadScript(u);
   tf.wasm.setWasmPaths("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-wasm@4.22.0/dist/");await tf.setBackend("wasm");await tf.ready();
@@ -521,7 +574,7 @@ function expand(fr){if(fr.L)return fr.L;const L=Array.from({length:33},()=>({x:.
   IDS.forEach((id,k)=>L[id]={x:fr[1+k*3],y:fr[2+k*3],z:0,visibility:fr[3+k*3]});return L;}
 async function runReplay(){
   const data=await fetch(REPLAY).then(r=>r.json()); W=640;H=Math.round(640/(data.aspect||4/3)); c.width=W;c.height=H;
-  if(data.exercise&&data.exercise!==st.ex){st.ex=data.exercise;if(st.state==="setup")enterSetup();}
+  if(data.exercise&&data.exercise!==st.ex&&!Q.get("ex")&&EXERCISES[data.exercise]&&!EXERCISES[data.exercise].demo){st.ex=data.exercise;if(st.state==="setup")enterSetup();}
   st.mode="replay";chip();show("cardLoad",false);document.getElementById("stage").classList.add("replay");
   if(Q.get("auto")==="0")st.auto=false;
 if(Q.get("auto")==="1")st.auto=true; syncControls(); window.FC.ready=true;
@@ -537,23 +590,23 @@ if(Q.get("auto")==="1")st.auto=true; syncControls(); window.FC.ready=true;
 /* ---------- init ---------- */
 async function getCamera(){if(!window.isSecureContext)throw new Error("The camera needs a secure page – open this over https:// (or http://localhost).");
   if(!navigator.mediaDevices?.getUserMedia)throw new Error("This browser can't access a camera.");
-  for(let i=0;i<3;i++){try{const sm=await navigator.mediaDevices.getUserMedia({video:{facingMode:st.facing,width:{ideal:640},height:{ideal:480}}});
+  for(let i=0;i<3;i++){try{const sm=await navigator.mediaDevices.getUserMedia({video:{facingMode:st.facing,...(innerHeight>innerWidth?{width:{ideal:480},height:{ideal:640},aspectRatio:{ideal:0.75}}:{width:{ideal:640},height:{ideal:480}})}});
       document.getElementById("stage").classList.toggle("user",st.facing==="user");return sm;}
   catch(e){if(e.name==="NotAllowedError")throw new Error("Camera access is blocked. Click the camera icon in the address bar, choose Allow, then reload.");
-    $("loadT").textContent="Camera busy – retrying…";await new Promise(r=>setTimeout(r,1500));}}
+    demoStatus("Camera busy – retrying…");await new Promise(r=>setTimeout(r,1500));}}
   throw new Error("The camera is unavailable. Quit other apps using it (FaceTime, Meet, Zoom) and reload.");}
 async function init(){
   const hasGL=!!(document.createElement("canvas").getContext("webgl2")||document.createElement("canvas").getContext("webgl"));
   if(VIDEO){document.getElementById("stage").classList.add("file");v.autoplay=false;v.removeAttribute("autoplay");v.preload="auto";v.src=VIDEO;v.muted=true;v.playbackRate=+(Q.get("rate")||1);await new Promise((r,j)=>{v.oncanplay=r;v.onerror=()=>j(new Error("Video failed to load"));});
     v.onended=()=>{window.FC.videoDone=true;if(st.state==="active")finish("video end");};
     window.FC.playVideo=()=>v.play();}
-  else v.srcObject=await getCamera();
+  else {demoStatus("Starting camera…");v.srcObject=await getCamera();}
   await new Promise(r=>v.readyState>=2?r():v.onloadeddata=r);
-  W=v.videoWidth;H=v.videoHeight;c.width=W;c.height=H;
+  W=v.videoWidth;H=v.videoHeight;c.width=W;c.height=H;$("camRes").textContent=W+"×"+H;
   if(!VIDEO)navigator.mediaDevices.enumerateDevices().then(ds=>{if(ds.filter(d=>d.kind==="videoinput").length>1)show("flipTop",true);}).catch(()=>{});
   if(!hasGL||Q.get("engine")==="movenet"){ await initMoveNet(); }
   else{
-    $("loadT").textContent="Loading the pose model…";
+    demoStatus("Getting ready…");
     const fs=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
     const model="https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
     try{pl=await PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:model,delegate:"GPU"},runningMode:"VIDEO",numPoses:1});st.mode="GPU";}
@@ -561,36 +614,41 @@ async function init(){
     let lastTs=0;
     detect=t=>{const ts=Math.max(lastTs+1,Math.round(t));lastTs=ts;const r=pl.detectForVideo(v,ts);return{L:r.landmarks[0]||null,W:r.worldLandmarks?.[0]||null};};
   }
-  $("loadT").textContent="Warming up…"; for(let i=0;i<3;i++){try{await detect(performance.now());}catch{}}   // first inference compiles GPU shaders (~2 s)
-  show("cardLoad",false); diag({status:"ready",mode:st.mode}); window.FC.ready=true;
+  for(let i=0;i<3;i++){try{await detect(performance.now());}catch{}}   // first inference compiles GPU shaders (~2 s)
+  diag({status:"ready",mode:st.mode}); window.FC.ready=true; demoStatus(null);
+  if(st.startQueued){st.startQueued=false;$("idleGo").textContent="Start";enterSetup();}
   if(VIDEO&&Q.get("autoplay")!=="0")v.play();   // start file playback only once the model is ready
   if(st.mode==="CPU-2D")cue("Basic mode – stand side-on for best results","warn",4000);
-  if(Q.get("skipsetup")==="1"){goActive();} else {st.state="idle";newEngine();show("cardIdle",true);syncControls();}
+  if(Q.get("skipsetup")==="1"){goActive();} else if(!st.startQueued&&st.state==="idle"){newEngine();syncControls();}
   chip(); live();}
 
 /* ---------- controls ---------- */
-function primary(){ if(st.state==="idle"||st.state==="summary")enterSetup();
+function primary(){ if(!window.FC.ready&&!REPLAY){st.startQueued=true;$("go").textContent="Starting…";$("idleGo").textContent="Starting…";return;}
+  if(st.state==="idle"||st.state==="summary")enterSetup();
   else if(st.state==="setup"){st.cdRun=null;show("cardSetup",false);goActive();}
   else if(st.state==="active")finish("manual");}
-$("go").onclick=()=>{if(st.state==="setup"){st.state="idle";show("cardSetup",false);show("cardIdle",true);syncControls();}else primary();};
+$("go").onclick=()=>{if(st.state==="setup"){st.state="idle";show("cardSetup",false);syncControls();}else primary();};
 
 document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{st.ex=b.dataset.ex;store.set("ex",st.ex);syncControls();setCount();renderTiles();if(st.state==="summary")backToWelcome();else newEngine();});
 $("tminus").onclick=()=>{if(KIND()==="hold"){st.targetHold=Math.max(10,st.targetHold-5);store.set("targetHold",st.targetHold);}else{st.target=Math.max(1,st.target-1);store.set("target",st.target);}syncControls();};
 $("tplus").onclick=()=>{if(KIND()==="hold"){st.targetHold=Math.min(300,st.targetHold+5);store.set("targetHold",st.targetHold);}else{st.target=Math.min(100,st.target+1);store.set("target",st.target);}syncControls();};
 const tog=(id,k)=>{const f=()=>{st[k]=!st[k];store.set(k==="auto"?"autostart2":k,st[k]);syncControls();$(id).lastChild.textContent=st[k]?"On":"Off";if(k==="voice"&&!st.voice)speechSynthesis?.cancel();};$(id).onclick=f;$(id).onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();f();}};};
+const portraitPhone=matchMedia("(max-width:700px) and (min-height:501px)");
+function placeGo(){const g=$("go");if(portraitPhone.matches){if(g.parentElement.id!=="footBar")$("footBar").appendChild(g);}else if(g.parentElement.id==="footBar")$("settings").before(g);}
+placeGo();portraitPhone.addEventListener?.("change",placeGo);
 tog("tVoice","voice");
 const EXLIST=[["squat","🏋️","Squats","legs"],["pushup","💪","Push-ups","chest & arms"],["lunge","🦵","Lunges","legs"],["jumpingjack","⭐","Jumping jacks","cardio · beta"],["plank","⏱️","Plank","core · beta"]];
 function renderTiles(){for(const id of ["tilesIdle","tilesSheet"]){const el=$(id);if(!el)continue;
   el.innerHTML=EXLIST.map(([k,ic,n,sub])=>`<button class="tile" data-tile="${k}" aria-pressed="${k===st.ex}"><span class="ic">${ic}</span><b>${n}</b><small>${sub}</small></button>`).join("");}
   $("exBtnT").textContent=SHORT[st.ex];}
-function backToWelcome(){st.state="idle";["cardSum","cardSetup","exSheet"].forEach(c=>show(c,false));show("cardIdle",true);newEngine();syncControls();}
+function backToWelcome(){st.state="idle";["cardSum","cardSetup","exSheet"].forEach(c=>show(c,false));newEngine();syncControls();}
 function pickEx(k){st.ex=k;store.set("ex",k);syncControls();setCount();renderTiles();show("exSheet",false);if(st.state==="summary")backToWelcome();else newEngine();}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-tile]");if(t){pickEx(t.dataset.tile);}});
 renderTiles();$("buildNo").textContent=BUILD;
 $("exBtn").onclick=e=>{e.stopPropagation();if(["active","setup"].includes(st.state))return;renderTiles();
   if(st.state==="idle"){const t=$("tilesIdle");t.scrollIntoView({block:"center",behavior:"smooth"});t.classList.add("pulse");setTimeout(()=>t.classList.remove("pulse"),1300);return;}
   show("exSheet",$("exSheet").classList.contains("hidden"));};
-$("idleGo").onclick=()=>enterSetup();
+$("idleGo").onclick=()=>primary();
 $("gear").onclick=e=>{e.stopPropagation();const open=$("settings").classList.contains("hidden");show("settings",open);$("gear").setAttribute("aria-expanded",open);};
 document.addEventListener("click",e=>{if(!e.target.closest("#settings,#gear"))show("settings",false);if(!e.target.closest("#exSheet,#exBtn"))show("exSheet",false);});
 $("flipTop").onclick=()=>$("flip").click();
@@ -602,14 +660,15 @@ fillVoices();$("voiceSel").onchange=e=>{store.set("voiceName",e.target.value);st
 document.addEventListener("click",e=>{const b=e.target.closest("button,[role=switch]");if(b)setTimeout(()=>b.blur(),0);});
 document.addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest("input,textarea,select,[role=switch]"))return;
   if(e.code==="Space"){e.preventDefault();primary();}
-  if(e.key==="Escape"&&(st.state==="setup"||st.state==="countdown")){st.state="idle";show("cardSetup",false);show("countdown",false);show("cardIdle",true);syncControls();}});
+  if(e.key==="Escape"&&st.state==="setup"){st.state="idle";show("cardSetup",false);syncControls();}});
 
 if(Q.get("voice")==="0")st.voice=false;
 if(["squat","pushup","lunge","jumpingjack","plank"].includes(Q.get("ex")))st.ex=Q.get("ex");
 if(Q.get("auto")==="0")st.auto=false;
 window.FC={st,EXERCISES,get engine(){return st.engine},primary,finish,ready:false};
 syncControls();
-if(REPLAY){ runReplay().catch(e=>{$("loadT").textContent="Replay failed";$("loadS").textContent=e.message;}); if(st.auto)enterSetup(); else{st.state="idle";newEngine();show("cardIdle",true);syncControls();}}
-else init().catch(e=>{st.state="error";syncControls();$("loadT").textContent="Can't start";$("cardLoad").querySelector(".spin")?.remove();$("loadS").textContent=e.message;diag({status:"error",error:e.message});});
+if(REPLAY){ runReplay().catch(e=>{$("loadT").textContent="Replay failed";$("loadS").textContent=e.message;}); if(st.auto)enterSetup(); else{st.state="idle";newEngine();syncControls();}}
+else{syncControls();}
+if(!REPLAY)init().catch(e=>{st.state="error";show("cardIdle",false);show("cardLoad",true);syncControls();$("loadT").textContent="Can't start";$("cardLoad").querySelector(".spin")?.remove();$("loadS").textContent=e.message;diag({status:"error",error:e.message});});
 </script>
 </body></html>
