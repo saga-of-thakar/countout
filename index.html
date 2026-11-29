@@ -4,8 +4,9 @@
 <meta name="theme-color" content="#0b0d12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="author" content="Sagar Thakar">
-<meta name="description" content="CountOut by Sagar Thakar: a private, in-browser workout coach that counts squats and push-ups out loud. Video never leaves your device.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%2334d399%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-size=%2216%22 font-family=%22system-ui%22 font-weight=%22900%22 text-anchor=%22middle%22 fill=%22%23032%22%3E1%3C/text%3E%3C/svg%3E">
+<meta name="description" content="CountOut: your workout, counted. A free, private, in-browser workout coach by Sagar Thakar. Counts squats, push-ups and lunges out loud. Video never leaves your device.">
+<meta property="og:title" content="CountOut: your workout, counted"><meta property="og:description" content="Free, in-browser workout counter. Prop up your phone, it counts your reps. Nothing leaves your device."><meta property="og:image" content="https://saga-of-thakar.github.io/countout/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://saga-of-thakar.github.io/countout/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png">
 <style>
 :root{--bg:#0b0d12;--panel:#151922;--panel2:#1c212c;--line:#2a3140;--text:#f2f4f8;--muted:#98a2b3;--good:#34d399;--warn:#fbbf24;--bad:#f87171;--accent:#60a5fa;--accent-ink:#04101f}
 *{box-sizing:border-box}
@@ -234,10 +235,14 @@ html,body,.bar,#stage{-webkit-user-select:none;user-select:none;-webkit-touch-ca
 @media (max-width:700px) and (min-height:501px){#idleStrip #idleGo{display:none}}
 #exBtn.pulse{animation:pulse 1.2s infinite}
 @media (max-width:360px){#idleStrip .dq{font-size:17px;gap:6px}#idleStrip .ipv{font-size:10.5px}}
+.brand .logo{width:30px;height:30px;flex:none;display:block}
+.brand .bn{display:flex;flex-direction:column;line-height:1.05}
+.brand .tag{font-size:11px;font-weight:600;color:var(--good);letter-spacing:0;margin-top:2px;white-space:nowrap}
+@media (max-width:360px){.bar{padding-left:10px;padding-right:10px;gap:6px}.brand{gap:6px;margin-right:0}.brand .logo{width:26px;height:26px}.brand .tag{font-size:10px}#exBtn{padding:9px 10px}#gear{padding:9px 10px}}
 </style></head>
 <body>
 <div class="bar" role="toolbar" aria-label="Controls">
-  <div class="brand"><i aria-hidden="true"></i>CountOut <a class="by" href="https://github.com/saga-of-thakar/countout" target="_blank" rel="noopener">by Sagar Thakar</a></div>
+  <div class="brand"><img class="logo" src="logo.svg" alt="" width="30" height="30"><span class="bn">CountOut<small class="tag">your workout, counted</small></span> <a class="by" href="https://github.com/saga-of-thakar/countout" target="_blank" rel="noopener">by Sagar Thakar</a></div>
   <div class="seg" role="group" aria-label="Exercise">
     <button data-ex="squat" aria-pressed="true">Squats</button>
     <button data-ex="pushup" aria-pressed="false">Push-ups</button>
@@ -296,12 +301,12 @@ html,body,.bar,#stage{-webkit-user-select:none;user-select:none;-webkit-touch-ca
 <div id="footBar"></div>
 <script type="module">
 import {FilesetResolver,PoseLandmarker} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
-import {RepEngine,CycleEngine,HoldEngine,EXERCISES,measure} from "./engine.js?v=2026.11.29-21";
-import {saveSession,saveSnapshot,saveRecording,exportAll} from "./store.js?v=2026.11.29-21";
+import {RepEngine,CycleEngine,HoldEngine,EXERCISES,measure} from "./engine.js?v=2026.11.29-22";
+import {saveSession,saveSnapshot,saveRecording,exportAll} from "./store.js?v=2026.11.29-22";
 
 const $=id=>document.getElementById(id);
 const IDS=[11,12,13,14,15,16,23,24,25,26,27,28];
-const BUILD="2026.11.29-21";
+const BUILD="2026.11.29-22";
 const pct=a=>Math.max(0,Math.min(100,Math.round((180-a)/0.9)));   // depth score: 100% = hips at knee level / shoulders at half height
 const Q=new URLSearchParams(location.search), REPLAY=Q.get("replay"), VIDEO=Q.get("video"), SPEED=+(Q.get("speed")||1);
 const store={get(k,d){try{const v=localStorage.getItem("fc."+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("fc."+k,JSON.stringify(v))}catch{}}};

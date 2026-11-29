@@ -1,4 +1,8 @@
+<img src="logo.svg" width="72" alt="CountOut logo">
+
 # CountOut
+
+*your workout, counted.*
 
 **A workout coach that runs in your browser.** Point your laptop's webcam at yourself and CountOut counts your squats and push-ups out loud, tells you when to go deeper, and keeps a photo of every rep that needs fixing.
 

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="CountOut logo">
+  <rect width="64" height="64" rx="15" fill="#0b0d12"/>
+  <circle cx="32" cy="32" r="20" fill="none" stroke="#34d39933" stroke-width="7"/>
+  <path d="M32 12 A20 20 0 1 1 13.6 24.2" fill="none" stroke="#34d399" stroke-width="7" stroke-linecap="round"/>
+  <path d="M23.5 32.5 L29.5 38.5 L41 26.5" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
