@@ -12,7 +12,7 @@ video,canvas{width:100%;aspect-ratio:3/4;background:#111;border:1px solid #333;b
 .ok{color:#34d399}.bad{color:#f87171}.warn{color:#fbbf24}
 </style></head><body>
 <h1>Camera test</h1>
-<p>Checks only the camera, nothing else from the app. Nothing is recorded or sent. Leave it open for a minute, then screenshot the whole page.</p>
+<p>Checks only the camera, nothing else from the app. Nothing is recorded or sent. Takes about 30 seconds (two passes). Then screenshot the whole log.</p>
 <div class="row">
   <div><video id="v" playsinline muted autoplay></video><div class="cap">A: normal video</div></div>
   <div><canvas id="cv" width="480" height="640"></canvas><div class="cap">B: frames read directly</div></div>
@@ -28,34 +28,42 @@ log("APIs: getUserMedia "+!!navigator.mediaDevices?.getUserMedia+" · TrackProce
 // static image check (the logo appeared broken on the phone)
 const img=new Image();img.onload=()=>log("logo image: loaded "+img.naturalWidth+"px","ok");img.onerror=()=>log("logo image: FAILED to load","bad");img.src="logo.svg?"+Date.now();
 fetch("logo.svg?f="+Date.now()).then(r=>log("logo fetch: "+r.status,r.ok?"ok":"bad")).catch(e=>log("logo fetch error: "+e,"bad"));
-(async()=>{
+function webglCheck(){try{const c=document.createElement("canvas");c.width=c.height=64;const gl=c.getContext("webgl2")||c.getContext("webgl");
+    if(!gl){log("WebGL: NO context could be created","bad");return;}
+    let lost=false;c.addEventListener("webglcontextlost",()=>{lost=true;log("WebGL: context LOST","bad");});
+    const t=performance.now();gl.clearColor(0.2,0.8,0.4,1);gl.clear(gl.COLOR_BUFFER_BIT);const px=new Uint8Array(4);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
+    const dbg=gl.getExtension("WEBGL_debug_renderer_info");
+    log("WebGL: "+(gl instanceof (window.WebGL2RenderingContext||Object)?"webgl2":"webgl")+" ok, draw+read "+(performance.now()-t).toFixed(0)+" ms, pixel "+px.slice(0,3).join(",")+(dbg?" · "+gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):"")+(gl.isContextLost()?" · LOST":""),px[1]>150?"ok":"bad");}
+  catch(e){log("WebGL error: "+e.name+" "+e.message,"bad");}}
+webglCheck();
+const PASSES=[["1 front camera",{video:{facingMode:"user"}}],
+  ["2 app's exact request",{video:{facingMode:"user",...(innerHeight>innerWidth?{width:{ideal:480},height:{ideal:640},aspectRatio:{ideal:0.75}}:{width:{ideal:640},height:{ideal:480}})}}]];
+async function runPass([name,cons],secs){
+  log("── pass "+name+": "+JSON.stringify(cons.video));
   let stream;
-  try{log("asking for camera (plain request)…");stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});}
+  try{stream=await navigator.mediaDevices.getUserMedia(cons);}
   catch(e){log("getUserMedia FAILED: "+e.name+" "+e.message,"bad");return;}
   const tr=stream.getVideoTracks()[0];
   log("camera granted: "+tr.label+" · "+tr.readyState+(tr.muted?" (muted)":"")+" · "+(({width,height,frameRate,facingMode,resizeMode})=>JSON.stringify({width,height,frameRate,facingMode,resizeMode}))(tr.getSettings()),"ok");
   tr.onmute=()=>log("track MUTED","warn");tr.onunmute=()=>log("track unmuted","ok");tr.onended=()=>log("track ENDED","bad");
-  // A: normal <video>
-  let firstA=false;
   v.onloadedmetadata=()=>log("A: video metadata "+v.videoWidth+"×"+v.videoHeight,"ok");
   v.onplaying=()=>log("A: video playing","ok");
   v.onerror=()=>log("A: video error "+(v.error&&v.error.code),"bad");
   v.srcObject=stream;
   v.play().then(()=>log("A: play() ok","ok")).catch(e=>log("A: play() rejected: "+e.name+" "+e.message,"bad"));
-  if("requestVideoFrameCallback" in v)v.requestVideoFrameCallback(()=>{firstA=true;log("A: FIRST VIDEO FRAME","ok");});
-  // B: frames straight from the camera track (separate clone, so A and B don't interfere)
-  const tb=tr.clone();let nB=0;
+  if("requestVideoFrameCallback" in v)v.requestVideoFrameCallback(()=>log("A: FIRST VIDEO FRAME","ok"));
+  const tb=tr.clone();let nB=0,alive=true;
   const draw=im=>{const w=im.displayWidth||im.width,h=im.displayHeight||im.height;if(!w)return;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}g.drawImage(im,0,0,w,h);if(++nB===1)log("B: FIRST DIRECT FRAME "+w+"×"+h,"ok");};
   if("MediaStreamTrackProcessor" in window){
     try{const rd=new MediaStreamTrackProcessor({track:tb}).readable.getReader();
-      (async()=>{for(;;){const {done,value}=await rd.read();if(done){log("B: frame stream ended","warn");break;}draw(value);value.close();}})().catch(e=>log("B: processor error "+e.name+" "+e.message,"bad"));}
+      (async()=>{while(alive){const {done,value}=await rd.read();if(done)break;draw(value);value.close();}})().catch(e=>log("B: processor error "+e.name+" "+e.message,"bad"));}
     catch(e){log("B: TrackProcessor failed: "+e.name+" "+e.message,"bad");}}
   else if("ImageCapture" in window){const ic=new ImageCapture(tb);
-    (async()=>{for(;;){try{const b=await ic.grabFrame();draw(b);b.close&&b.close();}catch(e){log("B: grabFrame error "+e.name,"bad");await new Promise(r=>setTimeout(r,500));}await new Promise(r=>requestAnimationFrame(r));}})();}
+    (async()=>{while(alive){try{const b=await ic.grabFrame();draw(b);b.close&&b.close();}catch(e){log("B: grabFrame error "+e.name,"bad");await new Promise(r=>setTimeout(r,500));}await new Promise(r=>requestAnimationFrame(r));}})();}
   else log("B: no direct-frame API in this browser","warn");
-  // status every 5 s
-  let last=0;setInterval(()=>{const s=Math.round((performance.now()-T0)/1000);if(s-last<5)return;last=s;
-    log("status: video rs"+v.readyState+" "+v.videoWidth+"×"+v.videoHeight+(v.paused?" paused":"")+" · direct frames "+nB+" · track "+tr.readyState+(tr.muted?" muted":""),(v.readyState>=2?"ok":"warn"));},1000);
-})();
+  for(let s=5;s<=secs;s+=5){await new Promise(r=>setTimeout(r,5000));
+    log("status: video rs"+v.readyState+" "+v.videoWidth+"×"+v.videoHeight+(v.paused?" paused":"")+" · direct frames "+nB+" · track "+tr.readyState+(tr.muted?" muted":""),(v.readyState>=2?"ok":"warn"));}
+  alive=false;tb.stop();stream.getTracks().forEach(t=>t.stop());v.srcObject=null;}
+(async()=>{for(const p of PASSES)await runPass(p,15);log("── done. Screenshot the whole page (scroll if needed).");webglCheck();})();
 </script>
 </body></html>
