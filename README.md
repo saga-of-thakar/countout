@@ -16,7 +16,7 @@ No app, no account, no subscription. **Your video never leaves your device** –
 
 ## Use it
 
-Open the hosted page (link coming), allow the camera, stand 2–3 m from your laptop with your whole body in view.
+Open **https://saga-of-thakar.github.io/countout/**, allow the camera, stand 2–3 m from your laptop with your whole body in view.
 
 Keyboard: **Space** starts / finishes a set. Started at the laptop? Walk back and stand still for 2 seconds – it recalibrates to where you are.
 
