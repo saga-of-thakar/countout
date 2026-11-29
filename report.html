@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>CountOut Reports</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Sagar Thakar">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%2334d399%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-size=%2216%22 font-family=%22system-ui%22 font-weight=%22900%22 text-anchor=%22middle%22 fill=%22%23032%22%3E1%3C/text%3E%3C/svg%3E">
 <style>
 :root{--bg:#0b0d12;--panel:#141821;--panel2:#1b202b;--line:#262d3b;--text:#f2f4f8;--muted:#98a2b3;--good:#34d399;--warn:#fbbf24;--bad:#f87171;--accent:#60a5fa;--sq:#60a5fa;--pu:#c084fc}
@@ -28,7 +29,8 @@ header h1{font-size:24px;margin:0;letter-spacing:-.02em}
 .focus{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:start}
 .focus img{width:100%;border-radius:10px;border:1px solid var(--line);cursor:zoom-in}
 .focus h3{margin:0 0 4px;color:var(--bad);font-size:20px}
-.sets{display:grid;gap:14px;margin-top:22px}
+.sets{display:grid;gap:14px;margin-top:8px}
+h2.sect{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:18px 0 8px;font-weight:600}
 .set{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;scroll-margin-top:16px}
 .set.hl{box-shadow:0 0 0 2px var(--accent)}
 .set-h{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -55,17 +57,18 @@ h4{margin:0 0 8px;font-size:13px;color:var(--muted);text-transform:uppercase;let
 @media (max-width:860px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2,.set-b{grid-template-columns:1fr}.focus{grid-template-columns:1fr}}
 </style></head><body>
 <div class="wrap">
-<header><h1 class="brand"><i></i>CountOut · Progress</h1><div class="spacer"></div>
+<header><h1 class="brand"><i></i>CountOut · Your sets</h1><div class="spacer"></div>
   <div class="seg" role="group" aria-label="Filter"><button data-f="all" aria-pressed="true">All</button><button data-f="squat" aria-pressed="false">Squats</button><button data-f="pushup" aria-pressed="false">Push-ups</button></div>
   <button class="btn" id="export" title="Download all your sets and photos as one file">Export</button>
   <a class="btn primary" href="./">← Back to coach</a></header>
-<p class="muted" style="margin:-8px 0 16px">Stored only in this browser on this device – nothing is uploaded.</p>
+<p class="muted" style="margin:-8px 0 16px">🔒 Saved only in this browser, on this device – your sets and photos are never sent to the maker (Sagar Thakar) or anyone else. Clearing site data or switching browser/device starts fresh, so use Export to keep a copy.</p>
 <div id="top"></div>
 <div class="sets" id="sets"><div class="empty">Loading…</div></div>
+<footer class="muted" style="margin-top:28px;font-size:13px">CountOut by Sagar Thakar · <a href="https://github.com/saga-of-thakar/countout" target="_blank" rel="noopener">open source</a> · not medical advice</footer>
 </div>
 <div id="lb" role="dialog" aria-modal="true" aria-label="Snapshot"><img alt=""><div></div></div>
 <script type="module">
-import {listSessions,snapshotURL,deleteSession,exportAll} from "./store.js";
+import {listSessions,snapshotURL,deleteSession,exportAll} from "./store.js?v=2026.11.29-4";
 const TIPS={chest:"Keep your chest proud and weight in your heels; brace before you descend.",sag:"Squeeze glutes, brace abs – shoulders, hips and ankles in one line.",pike:"Lower your hips into a straight plank from head to heels.",partial:"Go a little deeper on every rep – match your best rep."};
 const LABEL={chest:"Chest up",sag:"Hips sagging",pike:"Hips too high",partial:"Not deep enough"};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -111,33 +114,16 @@ function setCard(s){const d=new Date(s.started),fx=(s.snapshots||[]).filter(x=>x
         ((s.reps||[]).some(r=>r.faults.length)?`<div class="note">Form issues: ${[...new Set(s.reps.flatMap(r=>r.faults))].map(f=>LABEL[f]||f).join(", ")} – this set was recorded before snapshots were added.</div>`:""))}
      ${best?`<h4 style="margin-top:18px">Your best rep – the one to copy</h4><div class="shots">${shot(s,best)}</div>`:""}
     </div></div></article>`;}
-function activity(S){const days=[...Array(14)].map((_,i)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-13+i);return d;});
-  const v=days.map(d=>{const k=d.toDateString(),q=S.filter(s=>new Date(s.started).toDateString()===k);return{d,sq:q.filter(s=>s.exercise==="squat").reduce((a,s)=>a+s.good_reps,0),pu:q.filter(s=>s.exercise==="pushup").reduce((a,s)=>a+s.good_reps,0)};});
-  const mx=Math.max(10,...v.map(x=>x.sq+x.pu)),h=120,w=30,g=10;
-  let o=`<svg width="100%" viewBox="0 0 ${14*(w+g)} ${h+20}" style="max-height:170px" role="img" aria-label="Good reps per day, last 14 days">`;
-  v.forEach((x,i)=>{const hs=h*x.sq/mx,hp=h*x.pu/mx,X=i*(w+g);
-    o+=`<rect x="${X}" y="${h-hs}" width="${w}" height="${hs}" rx="4" fill="#60a5fa"><title>${x.d.toDateString()}: ${x.sq} squats</title></rect>
-        <rect x="${X}" y="${h-hs-hp}" width="${w}" height="${hp}" rx="4" fill="#c084fc"><title>${x.d.toDateString()}: ${x.pu} push-ups</title></rect>
-        ${(x.sq+x.pu)?`<text x="${X+w/2}" y="${h-hs-hp-4}" fill="#cbd5e1" font-size="10" text-anchor="middle">${x.sq+x.pu}</text>`:""}
-        <text x="${X+w/2}" y="${h+14}" fill="#98a2b3" font-size="10" text-anchor="middle">${x.d.getDate()}</text>`;});
-  return o+`</svg><div class="legend"><span><i style="background:#60a5fa"></i>squats</span><span><i style="background:#c084fc"></i>push-ups</span><span>good reps per day</span></div>`;}
 function render(){const S=ALL.filter(s=>F==="all"||s.exercise===F);
-  const good=S.reduce((a,s)=>a+s.good_reps,0),sc=S.filter(s=>s.form_score!=null),avg=sc.length?Math.round(sc.reduce((a,s)=>a+s.form_score,0)/sc.length):null;
-  const wk=S.filter(s=>Date.now()-new Date(s.started)<7*864e5).reduce((a,s)=>a+s.good_reps,0);
-  const fc={};S.forEach(s=>(s.reps||[]).forEach(r=>{r.faults.forEach(f=>fc[f]=(fc[f]||0)+1);if(r.kind==="partial")fc.partial=(fc.partial||0)+1;}));
+  const fc={};S.slice(0,5).forEach(s=>(s.reps||[]).forEach(r=>{r.faults.forEach(f=>fc[f]=(fc[f]||0)+1);if(r.kind==="partial")fc.partial=(fc.partial||0)+1;}));
   const top=Object.entries(fc).sort((a,b)=>b[1]-a[1])[0];
-  let focus='<p class="note">No form issues yet – keep it up.</p>';
-  if(top){const [id,n]=top;let shotSrc=null,cap="";for(const s of S){const x=(s.snapshots||[]).find(x=>x.fault_id===id);if(x){shotSrc=img(s,x);cap=`${x.label} · ${x.value}${x.unit||"°"}`;break;}}
-    focus=`<div class="focus">${shotSrc?`<img src="${shotSrc}" alt="Latest ${esc(LABEL[id]||id)} snapshot" data-cap="${esc(cap)}">`:"<div></div>"}<div><h3>${esc(LABEL[id]||id)}</h3>
-      <div class="note" style="margin:0 0 6px">${n} rep${n>1?"s":""} across ${S.length} set${S.length>1?"s":""}</div><p style="margin:0">${esc(TIPS[id]||"")}</p></div></div>`;}
-  document.getElementById("top").innerHTML=S.length?`<div class="kpis">
-    <div class="kpi"><span>Good reps</span><b>${good}</b><small>all time</small></div>
-    <div class="kpi"><span>This week</span><b>${wk}</b><small>good reps</small></div>
-    <div class="kpi"><span>Sets</span><b>${S.length}</b><small>${S.reduce((a,s)=>a+s.seconds,0)}s total</small></div>
-    <div class="kpi"><span>Avg form</span><b style="color:${avg>=80?"var(--good)":avg>=50?"var(--warn)":"var(--bad)"}">${avg??"–"}${avg!=null?"%":""}</b><small>clean reps ÷ all reps</small></div>
-    <div class="kpi"><span>Partials</span><b>${S.reduce((a,s)=>a+s.partial_reps,0)}</b><small>not deep enough</small></div></div>
-   <div class="grid2"><div class="panel"><h2>Last 14 days</h2>${activity(S)}</div><div class="panel"><h2>Focus area</h2>${focus}</div></div>`:"";
-  document.getElementById("sets").innerHTML=S.length?S.map(setCard).join(""):`<div class="empty"><h2 style="color:var(--text)">No sets yet</h2>Do a set in the <a href="./">coach</a> and it will appear here with snapshots of anything to fix.</div>`;
+  let focus="";
+  if(top&&S.length>1){const [id,n]=top;focus=`<div class="panel" style="margin-bottom:14px"><h2>Work on this next</h2><div style="font-size:18px;font-weight:800;color:var(--bad)">${esc(LABEL[id]||id)}</div>
+    <p style="margin:4px 0 0">${esc(TIPS[id]||"")} <span class="muted">(${n} rep${n>1?"s":""} in your last ${Math.min(5,S.length)} sets)</span></p></div>`;}
+  const latest=S[0], rest=S.slice(1);
+  document.getElementById("top").innerHTML=latest?`<h2 class="sect">Your latest set</h2>`:"";
+  document.getElementById("sets").innerHTML=latest?setCard(latest)+focus+(rest.length?`<h2 class="sect">Earlier sets on this device</h2>`+rest.map(setCard).join(""):"")
+    :`<div class="empty"><h2 style="color:var(--text)">No sets yet</h2>Do a set in the <a href="./">coach</a> and it will appear here with photos of anything to fix.</div>`;
   const h=location.hash.slice(1);if(h){const el=document.getElementById(h);if(el){el.classList.add("hl");el.scrollIntoView({behavior:"smooth"});}}}
 (async()=>{try{const S=(await listSessions()).map(norm);
   for(const s of S)for(const x of (s.snapshots||[]))URLS[`${s.id}-${x.i}`]=await snapshotURL(s.id,x.i);

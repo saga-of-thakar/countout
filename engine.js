@@ -52,11 +52,16 @@ const ang3 = (a, b, c) => { const u = sub(a, b), v = sub(c, b); return Math.acos
 export function measure(L, aspect = 4 / 3, Wd = null) {
   const k = aspect, P = i => L[i];
   const V = Wd ? (i => [Wd[i].x, Wd[i].y, Wd[i].z]) : (i => [L[i].x * k, L[i].y, 0]);
-  const ok = ids => ids.every(i => vis(P(i)) >= 0.5);
+  const inF = p => !!p && p.x > 0.01 && p.x < 0.99 && p.y > 0.01 && p.y < 0.99;   // inside the frame, not extrapolated
+  // per-joint confidence: real, visible knees score ≥ 0.89 on every good recording; legs hidden behind furniture ~0.4
+  const TH = Wd ? { 25: 0.7, 26: 0.7, 27: 0.3, 28: 0.3 }    // MediaPipe; ankles near the frame edge are naturally lower-confidence
+               : { 0: 0.3, 11: 0.3, 12: 0.3, 13: 0.3, 14: 0.3, 15: 0.3, 16: 0.3, 23: 0.3, 24: 0.3, 25: 0.35, 26: 0.35, 27: 0.2, 28: 0.2 };   // MoveNet scores run lower
+  const okv = (i, th) => vis(P(i)) >= (th ?? TH[i] ?? 0.5) && inF(P(i));
+  const ok = ids => ids.every(i => okv(i));
   const sides = ["l", "r"].map(key => {
     const s = SIDE[key];
     const o = { key, s, score: vis(P(s.sh)) + vis(P(s.el)) + vis(P(s.hip)) + vis(P(s.kn)) + vis(P(s.ank)) };
-    o.knee = ok([s.hip, s.kn, s.ank]) ? ang3(V(s.hip), V(s.kn), V(s.ank)) : null;
+    o.knee = ok([s.hip, s.kn]) && okv(s.ank) ? ang3(V(s.hip), V(s.kn), V(s.ank)) : null;   // ankles are often near the frame edge
     o.elbow = ok([s.sh, s.el, s.wr]) ? ang3(V(s.sh), V(s.el), V(s.wr)) : null;
     if (ok([s.sh, s.hip, s.ank])) {
       const sh = V(s.sh), hip = V(s.hip), ank = V(s.ank);
@@ -65,11 +70,11 @@ export function measure(L, aspect = 4 / 3, Wd = null) {
       o.hipBelow = hip[1] > sh[1] + tt * d[1];                       // y grows downward in both spaces
       o.tilt = Math.asin(Math.min(1, Math.abs(d[1]) / len(d))) * 180 / Math.PI;   // body vs horizontal
     }
-    o.full = ok([s.sh, s.hip, s.kn, s.ank]);
+    o.full = ok([s.sh, s.hip, s.kn]) && okv(s.ank);
     return o;
   });
   // use both sides when both are visible (front view), else the better side
-  const both = Wd ? sides.filter(o => o.full) : [];   // averaging both sides only makes sense in 3D
+  const both = Wd ? sides.filter(o => o.knee != null || o.full) : [];   // averaging both sides only makes sense in 3D
   const best = sides[0].score >= sides[1].score ? sides[0] : sides[1];
   const avg = f => { const v = (both.length === 2 ? both : [best]).map(o => o[f]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   const m = { side: best.key, s: best.s, view: both.length === 2 ? "both" : best.key, is3d: !!Wd };
@@ -88,9 +93,13 @@ export function measure(L, aspect = 4 / 3, Wd = null) {
     const torso = Math.hypot(((lsh.x + rsh.x) - (lhip.x + rhip.x)) / 2 * k, ((lsh.y + rsh.y) - (lhip.y + rhip.y)) / 2) || 1;
     m.shoulderSpread = Math.abs(lsh.x - rsh.x) * k / torso;
   }
-  m.fullBody = best.full || both.length > 0;
+  // framing: which body parts are clearly inside the frame
+  const part = (ids, th = 0.5) => ids.some(i => okv(i, th));
+  const parts = { head: part([0]), shoulders: part([11, 12]), hips: part([23, 24]), knees: part([25, 26]), feet: part([27, 28]) };
+  m.cut = Object.keys(parts).filter(p => !parts[p]);
+  m.fullBody = parts.shoulders && parts.hips && parts.knees && parts.feet;
   // view-independent depth signals (image vertical): knee-y minus hip-y (squat), wrist-y minus shoulder-y (push-up)
-  const vy = pairs => { const v = pairs.filter(([a, b]) => vis(P(a)) >= .5 && vis(P(b)) >= .5).map(([a, b]) => P(a).y - P(b).y); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
+  const vy = pairs => { const v = pairs.filter(([a, b]) => okv(a) && okv(b)).map(([a, b]) => P(a).y - P(b).y); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
   m.vsq = vy([[25, 23], [26, 24]]); m.vpu = vy([[15, 11], [16, 12]]);
   return m;
 }
@@ -104,12 +113,12 @@ export class RepEngine {
     this.reset();
   }
   reset() {
-    Object.assign(this, { ref: null, sigS: null, hist: [], reps: 0, partials: 0, phase: "up", ema: null, lastT: null, min: 180, faultSince: {},
+    Object.assign(this, { ref: null, sigS: null, hist: [], repFrames: 0, repMiss: 0, repMinKnee: 180, repKneeN: 0, reps: 0, partials: 0, phase: "up", ema: null, lastT: null, min: 180, faultSince: {},
       repFaults: new Set(), events: [], repStart: null, bottomT: null, lastActivity: null, readySince: null, lastM: null });
   }
   // readiness for auto-start (position held)
   readyCheck(m) {
-    if (this.exId === "squat") return m.fullBody && m.knee != null && m.knee > 145 && (m.is3d || (m.shoulderSpread ?? 0) < 0.6);
+    if (this.exId === "squat") return m.fullBody && m.knee != null && m.knee > 140 && (m.is3d || (m.shoulderSpread ?? 0) < 0.6);
     return m.fullBody && m.elbow != null && m.elbow > 135 && m.tilt != null && m.tilt < 35;
   }
   // feed one frame; t = ms timestamp. Returns the measurements.
@@ -117,7 +126,7 @@ export class RepEngine {
     const m = measure(L, this.aspect, Wd); this.lastM = m;
     const sig = this.ex.joint === "knee" ? m.vsq : m.vpu;
     m.ready = this.readyCheck(m);
-    if (sig == null || sig <= 0.005) { m.missing = true; return m; }
+    if (sig == null || (this.ref == null && sig <= 0.005)) { m.missing = true; if (this.phase !== "up") this.repMiss++; return m; }   // hips below knee height (sig <= 0) is a valid deep squat
     const dt = this.lastT == null ? 33 : Math.max(1, t - this.lastT); this.lastT = t;
     // calibrate to the person's own top position: running max while at the top, slow decay (2%/s)
     if (this.ref == null) this.ref = sig;
@@ -127,7 +136,7 @@ export class RepEngine {
     this.sigS = this.sigS == null ? sig : this.sigS + (1 - Math.exp(-dt / 200)) * (sig - this.sigS);   // smoothed for stillness
     this.hist = (this.hist || []).filter(h => t - h[0] < 1500); this.hist.push([t, this.sigS]);
     if (this.hist.length > 5 && t - this.hist[0][0] > 1200) {
-      const vs = this.hist.map(h => h[1]), lo = Math.min(...vs), hi = Math.max(...vs), still = (hi - lo) / hi < 0.05;
+      const vs = this.hist.map(h => h[1]), lo = Math.min(...vs), hi = Math.max(...vs), still = (hi - lo) / hi < 0.05 && m.fullBody;
       const nearTop = this.ema != null && this.ema > (this.ex.up + this.ex.down) / 2;
       if (still && this.phase === "up" && Math.abs(this.sigS / this.ref - 1) > 0.06) { this.ref = this.sigS; this.on("recalibrated", { t }); }
       else if (still && this.phase !== "up" && this.repStart != null && t - this.repStart > 4000 && nearTop) {
@@ -136,14 +145,21 @@ export class RepEngine {
       }
     }
     const r = sig / this.ref;   // 1 = top; squat 0 = hips at knee height; push-up 0.5 ≈ elbows at 90°
-    const raw = Math.max(30, Math.min(185, this.ex.joint === "knee" ? 90 + 90 * r : 90 + 180 * (r - 0.5)));
+    let raw = Math.max(30, Math.min(185, this.ex.joint === "knee" ? 90 + 90 * r : 90 + 180 * (r - 0.5)));
+    // squats seen from the front with the camera above hip height make the hips look higher than they are;
+    // the 3D knee angle is reliable at the bottom (parallel ≈ 57–70° on real footage), so take whichever shows more depth
+    if (this.ex.joint === "knee" && m.is3d && m.knee != null) raw = Math.min(raw, Math.max(30, m.knee + 25));
     m.depthRatio = r; m.jointAngle = this.ex.joint === "knee" ? m.knee : m.elbow;
     const a = 1 - Math.exp(-dt / this.tau);
     this.ema = this.ema == null ? raw : this.ema + a * (raw - this.ema);
     const E = this.ex, v = this.ema; m.angle = v;
 
-    if (this.phase === "up" && v < E.up - 15) { this.phase = "down"; this.min = v; this.repStart = t; this.repFaults = new Set(); this.faultSince = {}; this.lastActivity = t; this.on("start", { t }); }
+    if (this.phase === "up" && v < E.up - 15) { this.phase = "down"; this.min = v; this.repStart = t; this.repFaults = new Set(); this.faultSince = {}; this.lastActivity = t;
+      this.repFrames = 0; this.repMiss = 0; this.repMinKnee = 180; this.repKneeN = 0; this.on("start", { t }); }
     if (this.phase !== "up") {
+      const core = this.exId === "squat" ? ["hips", "knees"] : ["shoulders", "hips"];
+      this.repFrames++; if (core.some(p => m.cut.includes(p))) this.repMiss++;
+      if (m.is3d && m.knee != null) { this.repMinKnee = Math.min(this.repMinKnee, m.knee); this.repKneeN++; }
       if (v < this.min - 0.5) { this.min = v; this.bottomT = t; this.on("bottom", { t, angle: v, m, L, Wd }); }
       if (v < E.down && this.phase === "down") { this.phase = "bottom"; this.on("depth", { t }); }
       // form faults: only while a rep is in progress, time-debounced
@@ -161,8 +177,15 @@ export class RepEngine {
         const bottom = Math.round(this.min), faults = [...this.repFaults];
         const tempo = { down: this.bottomT && this.repStart ? Math.round(this.bottomT - this.repStart) : null, up: this.bottomT ? Math.round(t - this.bottomT) : null };
         let ev = null;
-        if (this.min <= E.down) { this.reps++; ev = { kind: "rep", n: this.reps, attempt: this.reps + this.partials, bottom, faults, tempo, t }; }
-        else if (this.min <= E.shallow) { this.partials++; ev = { kind: "partial", attempt: this.reps + this.partials, bottom, faults, tempo, t }; }
+        // sanity checks: body out of view for much of the rep, implausibly long, or (squat) the knee never really bent
+        const total = this.repFrames + this.repMiss, missFrac = total ? this.repMiss / total : 1, dur = t - (this.repStart ?? t);
+        const why = missFrac > 0.3 ? "body out of view" : dur > 8000 ? "too slow to be one rep" : (this.exId === "squat" && this.repKneeN >= 3 && this.repMinKnee > 140) ? "knees never bent" : null;   // only when there were real 3D knee readings
+        // squats: when 3D knee data exists, a rep only counts as good if the knee really bent (≤ 90°)
+        const knee3dSays = this.exId === "squat" && this.repKneeN >= 3 ? this.repMinKnee : null;
+        const goodDepth = this.min <= E.down && (knee3dSays == null || knee3dSays <= 90);
+        if (why) { this.on("discarded", { t, why, bottom }); }
+        else if (goodDepth) { this.reps++; ev = { kind: "rep", n: this.reps, attempt: this.reps + this.partials, bottom, faults, tempo, t }; }
+        else if (this.min <= E.shallow || (this.min <= E.down && knee3dSays != null)) { this.partials++; ev = { kind: "partial", attempt: this.reps + this.partials, bottom, faults, tempo, t }; }
         if (ev) { this.events.push(ev); this.on(ev.kind, ev); }
         this.phase = "up"; this.min = 180; this.repFaults = new Set(); this.faultSince = {}; this.lastActivity = t;
       }
