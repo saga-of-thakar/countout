@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>CountOut camera test</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<style>
+body{margin:0;padding:12px;background:#0b0d12;color:#e5e7eb;font:14px/1.4 -apple-system,system-ui,Roboto,sans-serif}
+h1{font-size:18px;margin:0 0 4px}p{margin:0 0 8px;color:#9ca3af;font-size:13px}
+.row{display:flex;gap:8px}.row>div{flex:1;min-width:0}
+video,canvas{width:100%;aspect-ratio:3/4;background:#111;border:1px solid #333;border-radius:8px;object-fit:contain;display:block}
+.cap{font-size:12px;color:#9ca3af;margin:2px 0 8px}
+#log{font:12px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-word;background:#111;border:1px solid #333;border-radius:8px;padding:8px;-webkit-user-select:text;user-select:text}
+.ok{color:#34d399}.bad{color:#f87171}.warn{color:#fbbf24}
+</style></head><body>
+<h1>Camera test</h1>
+<p>Checks only the camera, nothing else from the app. Nothing is recorded or sent. Leave it open for a minute, then screenshot the whole page.</p>
+<div class="row">
+  <div><video id="v" playsinline muted autoplay></video><div class="cap">A: normal video</div></div>
+  <div><canvas id="cv" width="480" height="640"></canvas><div class="cap">B: frames read directly</div></div>
+</div>
+<div id="log"></div>
+<script>
+const T0=performance.now(),sec=()=>((performance.now()-T0)/1000).toFixed(1)+"s";
+const logEl=document.getElementById("log");
+function log(msg,cls){const d=document.createElement("div");if(cls)d.className=cls;d.textContent=sec()+"  "+msg;logEl.appendChild(d);}
+const v=document.getElementById("v"),cv=document.getElementById("cv"),g=cv.getContext("2d");
+log("browser: "+navigator.userAgent.replace(/\) .*?Chrome/,") … Chrome"));
+log("APIs: getUserMedia "+!!navigator.mediaDevices?.getUserMedia+" · TrackProcessor "+("MediaStreamTrackProcessor" in window)+" · ImageCapture "+("ImageCapture" in window)+" · videoFrameCallback "+("requestVideoFrameCallback" in HTMLVideoElement.prototype));
+// static image check (the logo appeared broken on the phone)
+const img=new Image();img.onload=()=>log("logo image: loaded "+img.naturalWidth+"px","ok");img.onerror=()=>log("logo image: FAILED to load","bad");img.src="logo.svg?"+Date.now();
+fetch("logo.svg?f="+Date.now()).then(r=>log("logo fetch: "+r.status,r.ok?"ok":"bad")).catch(e=>log("logo fetch error: "+e,"bad"));
+(async()=>{
+  let stream;
+  try{log("asking for camera (plain request)…");stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});}
+  catch(e){log("getUserMedia FAILED: "+e.name+" "+e.message,"bad");return;}
+  const tr=stream.getVideoTracks()[0];
+  log("camera granted: "+tr.label+" · "+tr.readyState+(tr.muted?" (muted)":"")+" · "+(({width,height,frameRate,facingMode,resizeMode})=>JSON.stringify({width,height,frameRate,facingMode,resizeMode}))(tr.getSettings()),"ok");
+  tr.onmute=()=>log("track MUTED","warn");tr.onunmute=()=>log("track unmuted","ok");tr.onended=()=>log("track ENDED","bad");
+  // A: normal <video>
+  let firstA=false;
+  v.onloadedmetadata=()=>log("A: video metadata "+v.videoWidth+"×"+v.videoHeight,"ok");
+  v.onplaying=()=>log("A: video playing","ok");
+  v.onerror=()=>log("A: video error "+(v.error&&v.error.code),"bad");
+  v.srcObject=stream;
+  v.play().then(()=>log("A: play() ok","ok")).catch(e=>log("A: play() rejected: "+e.name+" "+e.message,"bad"));
+  if("requestVideoFrameCallback" in v)v.requestVideoFrameCallback(()=>{firstA=true;log("A: FIRST VIDEO FRAME","ok");});
+  // B: frames straight from the camera track (separate clone, so A and B don't interfere)
+  const tb=tr.clone();let nB=0;
+  const draw=im=>{const w=im.displayWidth||im.width,h=im.displayHeight||im.height;if(!w)return;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}g.drawImage(im,0,0,w,h);if(++nB===1)log("B: FIRST DIRECT FRAME "+w+"×"+h,"ok");};
+  if("MediaStreamTrackProcessor" in window){
+    try{const rd=new MediaStreamTrackProcessor({track:tb}).readable.getReader();
+      (async()=>{for(;;){const {done,value}=await rd.read();if(done){log("B: frame stream ended","warn");break;}draw(value);value.close();}})().catch(e=>log("B: processor error "+e.name+" "+e.message,"bad"));}
+    catch(e){log("B: TrackProcessor failed: "+e.name+" "+e.message,"bad");}}
+  else if("ImageCapture" in window){const ic=new ImageCapture(tb);
+    (async()=>{for(;;){try{const b=await ic.grabFrame();draw(b);b.close&&b.close();}catch(e){log("B: grabFrame error "+e.name,"bad");await new Promise(r=>setTimeout(r,500));}await new Promise(r=>requestAnimationFrame(r));}})();}
+  else log("B: no direct-frame API in this browser","warn");
+  // status every 5 s
+  let last=0;setInterval(()=>{const s=Math.round((performance.now()-T0)/1000);if(s-last<5)return;last=s;
+    log("status: video rs"+v.readyState+" "+v.videoWidth+"×"+v.videoHeight+(v.paused?" paused":"")+" · direct frames "+nB+" · track "+tr.readyState+(tr.muted?" muted":""),(v.readyState>=2?"ok":"warn"));},1000);
+})();
+</script>
+</body></html>
