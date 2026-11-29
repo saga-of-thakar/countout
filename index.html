@@ -132,7 +132,7 @@ kbd{font:12px ui-monospace,monospace;background:var(--panel2);border:1px solid v
     <div class="srow"><span>Reps per set</span><div class="stepper" aria-label="Target reps"><button id="tminus" aria-label="Fewer reps">−</button><span id="tval">10 reps</span><button id="tplus" aria-label="More reps">+</button></div></div>
     <div class="srow"><span>Voice coach</span><div class="tog" id="tVoice" role="switch" aria-checked="true" tabindex="0"><span class="dot"></span>On</div></div>
     <div class="srow"><span>Voice</span><select id="voiceSel" aria-label="Coach voice"></select></div>
-    <div class="srow"><span>Hands-free start / finish</span><div class="tog" id="tAuto" role="switch" aria-checked="true" tabindex="0"><span class="dot"></span>On</div></div>
+    <div class="srow"><span>Auto-start when I'm in position</span><div class="tog" id="tAuto" role="switch" aria-checked="false" tabindex="0"><span class="dot"></span>On</div></div>
     <div class="srow" id="flipRow"><span>Camera</span><button class="btn" id="flip">Switch camera</button></div>
     <div class="srow"><a href="report.html">My sets &amp; history →</a><button class="btn" id="dlAll">Download my history</button></div>
     <p class="muted" style="font-size:12px;margin:8px 0 0">History is kept only in this browser on this device. Clearing site data or switching browser/device starts fresh – download a copy to keep it.</p>
@@ -152,6 +152,12 @@ kbd{font:12px ui-monospace,monospace;background:var(--panel2);border:1px solid v
   <div class="card" id="cardLoad"><h2><span class="spin"></span><span id="loadT">Starting camera…</span></h2><p id="loadS">Starting up…</p>
     <div class="privacy">🔒<span><b>Private by design.</b> Your camera video and workout results never leave this device – nothing about you is sent to the maker (Sagar Thakar) or anyone else. No account, no tracking. The app and its pose model are downloaded when the page opens (from GitHub, jsDelivr and Google); after that it runs entirely in your browser. Your history is saved only in this browser – download a copy anytime from ⚙ Settings.</span></div></div>
   <!-- setup checklist -->
+  <div class="card hidden" id="cardIdle"><h2>Ready when you are</h2>
+    <p>Pick squats or push-ups, then tap <b>Start</b>. CountOut checks you're fully in the frame, counts down, and then counts your reps out loud.</p>
+    <div class="row"><button class="btn primary" id="idleGo" style="font-size:18px;padding:12px 26px">Start</button><span class="muted hide-sm"><kbd>Space</kbd></span></div>
+    <div class="privacy">📷<span><b>Nothing is recorded until you tap Start.</b> During a set it keeps a photo only of reps to fix and your best rep – they stay on this device and you can delete them anytime in My sets.</span></div>
+    <div class="privacy">🔒<span>Your video and results never leave this device – nothing is sent to the maker (Sagar Thakar) or anyone else.</span></div>
+  </div>
   <div class="card hidden" id="cardSetup"><h2 id="setupT">Get into position</h2><p id="setupS"></p>
     <ul class="checks">
       <li id="ck1"><span class="b">✓</span><span id="ck1t">Whole body in the frame</span></li>
@@ -168,16 +174,16 @@ kbd{font:12px ui-monospace,monospace;background:var(--panel2);border:1px solid v
 
 <script type="module">
 import {FilesetResolver,PoseLandmarker} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
-import {RepEngine,EXERCISES,measure} from "./engine.js?v=2026.11.29-6";
-import {saveSession,saveSnapshot,saveRecording,exportAll} from "./store.js?v=2026.11.29-6";
+import {RepEngine,EXERCISES,measure} from "./engine.js?v=2026.11.29-7";
+import {saveSession,saveSnapshot,saveRecording,exportAll} from "./store.js?v=2026.11.29-7";
 
 const $=id=>document.getElementById(id);
 const IDS=[11,12,13,14,15,16,23,24,25,26,27,28];
-const BUILD="2026.11.29-6";
+const BUILD="2026.11.29-7";
 const pct=a=>Math.max(0,Math.min(100,Math.round((180-a)/0.9)));   // depth score: 100% = hips at knee level / shoulders at half height
 const Q=new URLSearchParams(location.search), REPLAY=Q.get("replay"), VIDEO=Q.get("video"), SPEED=+(Q.get("speed")||1);
 const store={get(k,d){try{const v=localStorage.getItem("fc."+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("fc."+k,JSON.stringify(v))}catch{}}};
-const st={facing:"user",ex:store.get("ex","squat"),target:store.get("target",10),voice:store.get("voice",true),auto:store.get("auto",true),
+const st={facing:"user",ex:store.get("ex","squat"),target:store.get("target",10),voice:store.get("voice",true),auto:store.get("autostart2",false),
   mode:"–",state:"loading",engine:null,setStart:0,readySince:null,cueUntil:0,missingSince:null,snaps:[],best:null,rec:[],lastSaved:null,fps:0,finishing:false};
 const v=$("v"),c=$("c"),ctx=c.getContext("2d");
 let pl=null,W=640,H=480;
@@ -214,12 +220,12 @@ function syncControls(){document.querySelectorAll(".seg button").forEach(b=>b.se
   $("tval").textContent=st.target+" reps";$("tVoice").setAttribute("aria-checked",st.voice);$("tAuto").setAttribute("aria-checked",st.auto);$("tVoice").lastChild.textContent=st.voice?"On":"Off";$("tAuto").lastChild.textContent=st.auto?"On":"Off";
   const busy=["countdown","active"].includes(st.state);
   document.querySelectorAll(".seg button,#tminus,#tplus").forEach(b=>b.disabled=busy);
-  const g=$("go"); g.disabled=["loading","error"].includes(st.state);
+  const g=$("go"); g.disabled=["loading","error"].includes(st.state); g.classList.toggle("hidden",st.state==="idle");
   if(st.state==="active"){g.textContent="Finish set";g.className="btn stop";}
   else if(st.state==="setup"||st.state==="countdown"){g.textContent="Cancel";g.className="btn";}
   else {g.textContent=st.state==="summary"?"Next set":"Start";g.className="btn primary";}
   setCount();
-  const card=["setup","summary","loading","error"].includes(st.state);
+  const card=["setup","summary","loading","error","idle"].includes(st.state);
   document.getElementById("stage").classList.toggle("carded",card);}
 function setMeter(angle){const E=EXERCISES[st.ex],top=180,bot=E.joint==="knee"?60:50;
   const frac=a=>Math.max(0,Math.min(1,(top-a)/(top-bot)));
@@ -300,10 +306,10 @@ function newEngine(){
   bestInfo=null;st.snaps=[];st.rec=[];setCount();setMeter(null);}
 
 /* ---------- state machine ---------- */
-function enterSetup(){keepAwake(true);st.state="setup";st.readySince=null;st.armed=true;newEngine();show("cardSum",false);show("cardSetup",true);
+function enterSetup(){keepAwake(true);show("cardIdle",false);st.state="setup";st.readySince=null;st.armed=true;newEngine();show("cardSum",false);show("cardSetup",true);
   const E=EXERCISES[st.ex];$("setupT").textContent=st.ex==="squat"?"Get into position – squats":"Get into position – push-ups";
   $("setupS").textContent=matchMedia("(pointer:coarse)").matches?(st.ex==="squat"?"Prop your phone up in portrait, 2–3 m away, so your whole body fits – front or side view both work.":"Put your phone on the floor 1.5–2 m away, in landscape if you can, so your whole body fits."):E.setup+" Started at the laptop? Walk back and stand still for 2 seconds.";$("ck2t").textContent=st.ex==="squat"?(st.mode==="CPU-2D"?"Side-on to the camera (needed in fallback mode)":"Hips, knees and ankles visible"):"Body roughly horizontal";
-  $("ck3t").textContent=E.readyText;$("setupHint").textContent=st.auto?"Hold the position – it starts by itself":"";
+  $("ck3t").textContent=E.readyText;$("setupHint").textContent="Hold the position – it starts by itself";
   say(st.ex==="squat"?"Stand side on, whole body in view.":"Get into a high plank, side on.",{force:true});syncControls();}
 function startCountdown(){st.state="countdown";show("cardSetup",false);syncControls();let k=3;const cd=$("countdown");show("countdown",true);
   const tick=()=>{if(st.state!=="countdown"){show("countdown",false);return;}
@@ -382,7 +388,7 @@ function onFrame(L,t,Wd=null){
     if(fm&&st.auto)say(fm,{key:"frame",gap:6000});
     setMeter(st.ex==="squat"?mm.knee:mm.elbow);
     if(!c3)st.armed=true;
-    if(c1&&c2&&c3&&st.auto&&st.armed){st.readySince??=t;const p=Math.min(1,(t-st.readySince)/1200);$("holdbar").style.width=(p*100)+"%";if(p>=1)startCountdown();}
+    if(c1&&c2&&c3&&st.armed){st.readySince??=t;const p=Math.min(1,(t-st.readySince)/1200);$("holdbar").style.width=(p*100)+"%";if(p>=1)startCountdown();}
     else{st.readySince=null;$("holdbar").style.width="0";}
     return;}
   if(st.state==="active"){
@@ -394,7 +400,7 @@ function onFrame(L,t,Wd=null){
     if(lost){st.lostSince??=t; if(t-st.lostSince>700){const fm=framingMsg(m)||"Step back into the frame";$("stage").classList.add("badframe");
       if(performance.now()>st.cueUntil)cue("Paused – "+fm,"warn",900); say(fm,{key:"frame",gap:5000});}}
     else{st.lostSince=null;$("stage").classList.remove("badframe");}
-    if(st.auto&&E.reps+E.partials>0&&E.lastActivity&&t-E.lastActivity>12000)finish("idle");
+    if(E.reps+E.partials>0&&E.lastActivity&&t-E.lastActivity>12000)finish("idle");
   } else setMeter(null);
 }
 
@@ -429,7 +435,8 @@ async function runReplay(){
   const data=await fetch(REPLAY).then(r=>r.json()); W=640;H=Math.round(640/(data.aspect||4/3)); c.width=W;c.height=H;
   if(data.exercise&&data.exercise!==st.ex){st.ex=data.exercise;if(st.state==="setup")enterSetup();}
   st.mode="replay";chip();show("cardLoad",false);document.getElementById("stage").classList.add("replay");
-  if(Q.get("auto")==="0")st.auto=false; syncControls(); window.FC.ready=true;
+  if(Q.get("auto")==="0")st.auto=false;
+if(Q.get("auto")==="1")st.auto=true; syncControls(); window.FC.ready=true;
   if(Q.get("skipsetup")==="1"){show("cardSetup",false);goActive();}
   const frames=data.frames; let i=0;const t0=performance.now(),f0=(frames[0].t??frames[0][0]);
   window.FC.replayFrames=frames.length;
@@ -470,20 +477,21 @@ async function init(){
   if(VIDEO&&Q.get("autoplay")!=="0")v.play();   // start file playback only once the model is ready
   if(st.voice&&navigator.userActivation&&!navigator.userActivation.hasBeenActive)show("voicePill",true);
   if(st.mode==="CPU-2D")cue("Basic mode – stand side-on for best results","warn",4000);
-  if(Q.get("skipsetup")==="1"){goActive();} else if(st.auto)enterSetup(); else {st.state="idle";newEngine();syncControls();}
+  if(Q.get("skipsetup")==="1"){goActive();} else if(st.auto)enterSetup(); else {st.state="idle";newEngine();show("cardIdle",true);syncControls();}
   chip(); live();}
 
 /* ---------- controls ---------- */
 function primary(){ if(st.state==="idle"||st.state==="summary")enterSetup();
   else if(st.state==="setup")startCountdown(); else if(st.state==="countdown"){st.state="idle";show("countdown",false);syncControls();}
   else if(st.state==="active")finish("manual");}
-$("go").onclick=()=>{if(st.state==="setup"){st.state="idle";show("cardSetup",false);syncControls();}else primary();};
+$("go").onclick=()=>{if(st.state==="setup"){st.state="idle";show("cardSetup",false);show("cardIdle",true);syncControls();}else primary();};
 $("skip").onclick=()=>startCountdown();
 document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{st.ex=b.dataset.ex;store.set("ex",st.ex);syncControls();if(st.state==="setup"||st.state==="summary")enterSetup();else newEngine();});
 $("tminus").onclick=()=>{st.target=Math.max(1,st.target-1);store.set("target",st.target);syncControls();};
 $("tplus").onclick=()=>{st.target=Math.min(100,st.target+1);store.set("target",st.target);syncControls();};
-const tog=(id,k)=>{const f=()=>{st[k]=!st[k];store.set(k,st[k]);syncControls();$(id).lastChild.textContent=st[k]?"On":"Off";if(k==="voice"&&!st.voice)speechSynthesis?.cancel();};$(id).onclick=f;$(id).onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();f();}};};
+const tog=(id,k)=>{const f=()=>{st[k]=!st[k];store.set(k==="auto"?"autostart2":k,st[k]);syncControls();$(id).lastChild.textContent=st[k]?"On":"Off";if(k==="voice"&&!st.voice)speechSynthesis?.cancel();};$(id).onclick=f;$(id).onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();f();}};};
 tog("tVoice","voice");tog("tAuto","auto");
+$("idleGo").onclick=()=>enterSetup();
 $("gear").onclick=e=>{e.stopPropagation();const open=$("settings").classList.contains("hidden");show("settings",open);$("gear").setAttribute("aria-expanded",open);};
 document.addEventListener("click",e=>{if(!e.target.closest("#settings,#gear"))show("settings",false);});
 $("flip").onclick=async()=>{if(VIDEO||REPLAY)return;st.facing=st.facing==="user"?"environment":"user";try{v.srcObject?.getTracks().forEach(t=>t.stop());v.srcObject=await getCamera();
@@ -493,14 +501,14 @@ fillVoices();$("voiceSel").onchange=e=>{store.set("voiceName",e.target.value);st
 document.addEventListener("click",e=>{const b=e.target.closest("button,[role=switch]");if(b)setTimeout(()=>b.blur(),0);});
 document.addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest("input,textarea,select,[role=switch]"))return;
   if(e.code==="Space"){e.preventDefault();primary();}
-  if(e.key==="Escape"&&(st.state==="setup"||st.state==="countdown")){st.state="idle";show("cardSetup",false);show("countdown",false);syncControls();}});
+  if(e.key==="Escape"&&(st.state==="setup"||st.state==="countdown")){st.state="idle";show("cardSetup",false);show("countdown",false);show("cardIdle",true);syncControls();}});
 
 if(Q.get("voice")==="0")st.voice=false;
 if(["squat","pushup"].includes(Q.get("ex")))st.ex=Q.get("ex");
 if(Q.get("auto")==="0")st.auto=false;
 window.FC={st,EXERCISES,get engine(){return st.engine},primary,finish,ready:false};
 syncControls();
-if(REPLAY){ runReplay().catch(e=>{$("loadT").textContent="Replay failed";$("loadS").textContent=e.message;}); if(st.auto)enterSetup(); else{st.state="idle";newEngine();}}
+if(REPLAY){ runReplay().catch(e=>{$("loadT").textContent="Replay failed";$("loadS").textContent=e.message;}); if(st.auto)enterSetup(); else{st.state="idle";newEngine();show("cardIdle",true);syncControls();}}
 else init().catch(e=>{st.state="error";syncControls();$("loadT").textContent="Can't start";$("cardLoad").querySelector(".spin")?.remove();$("loadS").textContent=e.message;diag({status:"error",error:e.message});});
 </script>
 </body></html>
