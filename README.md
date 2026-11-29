@@ -6,7 +6,8 @@ No app, no account, no subscription. **Your video never leaves your device** –
 
 ## What it does
 
-- Counts **squats** and **push-ups** out loud, and grades every rep (good / shallow)
+- Counts **squats**, **push-ups** and **lunges** out loud and grades every rep; **jumping jacks** and a **plank timer** are in beta
+- **Try it in 5 seconds:** raise your hand and watch it count – no setup
 - Works with the camera **in front of you, to the side or anywhere in between** – on a laptop or a **phone** (front or back camera)
 - **Checks your framing first** and tells you what's wrong ("step back – your feet are cut off") instead of counting garbage
 - **Hands-free**: starts when you're in position, finishes when you stop
@@ -48,15 +49,16 @@ The rep engine has no browser dependencies. On macOS:
 /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc -m test.mjs
 ```
 
-`fixtures/` holds synthetic sets from a 3D skeleton viewed side-on, front-on and at 45° (`make_fixtures.py`) and pose recordings from real workout clips with hand-counted reps (`fixtures/real/`). Recordings contain joint coordinates only, no video.
+`fixtures/` holds synthetic sets (squats, push-ups, jumping jacks, plank, hand raises) from a 3D skeleton viewed side-on, front-on and at 45° (`make_fixtures.py`) and pose recordings from real workout clips with hand-counted reps (`fixtures/real/`: push-ups, squats front and side, lunges). Recordings contain joint coordinates only, no video.
 
-Replay a recording in the browser: `index.html?replay=fixtures/squat_front.json`.
+Replay a recording in the browser: `index.html?replay=fixtures/squat_front.json&skipsetup=1`.
 
 ## Limits
 
 - One person in frame; keep the camera still; light the room.
 - Form cues (*Chest up*, *Hips sagging / too high*) are **beta** – depth and rep counts are the tested part.
 - Squat grading from a raised front camera is tested on full-depth reps; half squats from that angle are not yet validated.
+- Jumping jacks and plank are **beta**: tested on synthetic movement only, not yet on real footage.
 - Not medical advice. Stop if anything hurts.
 
 ## Licence

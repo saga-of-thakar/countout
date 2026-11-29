@@ -16,6 +16,7 @@ header h1{font-size:24px;margin:0;letter-spacing:-.02em}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#04101f}
 .seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px}
 .seg button{border:0;background:none;color:var(--muted);padding:6px 12px;border-radius:7px;cursor:pointer;font:inherit;font-weight:600}
+.seg{overflow-x:auto;max-width:100%;scrollbar-width:none}.seg button{white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--panel2);color:var(--text)}
 .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
@@ -58,7 +59,7 @@ h4{margin:0 0 8px;font-size:13px;color:var(--muted);text-transform:uppercase;let
 </style></head><body>
 <div class="wrap">
 <header><h1 class="brand"><i></i>CountOut · Your sets</h1><div class="spacer"></div>
-  <div class="seg" role="group" aria-label="Filter"><button data-f="all" aria-pressed="true">All</button><button data-f="squat" aria-pressed="false">Squats</button><button data-f="pushup" aria-pressed="false">Push-ups</button></div>
+  <div class="seg" role="group" aria-label="Filter"><button data-f="all" aria-pressed="true">All</button><button data-f="squat" aria-pressed="false">Squats</button><button data-f="pushup" aria-pressed="false">Push-ups</button><button data-f="lunge" aria-pressed="false">Lunges</button><button data-f="jumpingjack" aria-pressed="false">Jacks</button><button data-f="plank" aria-pressed="false">Plank</button></div>
   <button class="btn" id="export" title="Download all your sets and photos as one file">Export</button>
   <button class="btn" id="wipe" title="Delete every set and photo from this browser">Delete all</button>
   <a class="btn primary" href="./">← Back to coach</a></header>
@@ -69,11 +70,11 @@ h4{margin:0 0 8px;font-size:13px;color:var(--muted);text-transform:uppercase;let
 </div>
 <div id="lb" role="dialog" aria-modal="true" aria-label="Snapshot"><img alt=""><div></div></div>
 <script type="module">
-import {listSessions,snapshotURL,deleteSession,exportAll,deleteAll} from "./store.js?v=2026.11.29-6";
-const TIPS={chest:"Keep your chest proud and weight in your heels; brace before you descend.",sag:"Squeeze glutes, brace abs – shoulders, hips and ankles in one line.",pike:"Lower your hips into a straight plank from head to heels.",partial:"Go a little deeper on every rep – match your best rep."};
-const LABEL={chest:"Chest up",sag:"Hips sagging",pike:"Hips too high",partial:"Not deep enough"};
+import {listSessions,snapshotURL,deleteSession,exportAll,deleteAll} from "./store.js?v=2026.11.29-8";
+const TIPS={leanL:"Keep your torso upright, stacked over your hips, as you lower.",chest:"Keep your chest proud and weight in your heels; brace before you descend.",sag:"Squeeze glutes, brace abs – shoulders, hips and ankles in one line.",pike:"Lower your hips into a straight plank from head to heels.",partial:"Go a little deeper on every rep – match your best rep."};
+const LABEL={chest:"Chest up",leanL:"Chest up",sag:"Hips sagging",pike:"Hips too high",partial:"Not deep enough"};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const EXN={squat:"Squats",pushup:"Push-ups"};
+const EXN={squat:"Squats",pushup:"Push-ups",lunge:"Lunges",jumpingjack:"Jumping jacks",plank:"Plank"};
 let ALL=[],F="all";
 // normalise legacy (v1) sets
 function norm(s){ if(s.v>=2)return s;
@@ -107,9 +108,9 @@ function setCard(s){const d=new Date(s.started),fx=(s.snapshots||[]).filter(x=>x
     <span class="meta">${s.seconds}s${s.target?` · target ${s.target}`:""}${s.fps?` · ${esc(s.fps)} fps`:""}</span>${hit?'<span class="badge hit">Target hit</span>':""}
     <span class="spacer"></span><button class="icon" title="Delete this set" aria-label="Delete set" data-del="${s.id}">🗑</button></div>
    <div class="set-b"><div class="ringbox">${ring(s.form_score)}<div class="nums">
-      <div class="num"><span>Good</span><b style="color:var(--good)">${s.good_reps}</b></div><div class="num"><span>Partial</span><b style="color:${s.partial_reps?"var(--warn)":"inherit"}">${s.partial_reps}</b></div>
+      <div class="num"><span>${s.exercise==="plank"?"Good s":"Good"}</span><b style="color:var(--good)">${s.exercise==="plank"?(s.good_s??0):s.good_reps}</b></div><div class="num"><span>Partial</span><b style="color:${s.partial_reps?"var(--warn)":"inherit"}">${s.partial_reps}</b></div>
       <div class="num"><span>Clean</span><b>${s.clean_reps??"–"}</b></div><div class="num"><span>Avg depth</span><b>${s.avg_depth!=null?s.avg_depth+"%":(s.avg_bottom!=null?s.avg_bottom+"°":"–")}</b></div></div></div>
-    <div><h4>Depth of every rep</h4>${bars(s)}
+    <div>${s.exercise==="plank"?`<h4>Hold</h4><div style="font-size:22px;font-weight:800">${s.good_s??0}s good form <span class="muted" style="font-size:15px;font-weight:500">of ${s.hold_s??0}s held</span></div>`:`<h4>${s.exercise==="jumpingjack"?"Range of every rep":"Depth of every rep"}</h4>${bars(s)}`}
      ${fx.length?`<h4 style="margin-top:18px">Where it went wrong <span style="text-transform:none;letter-spacing:0;font-weight:400">· form cues are beta</span></h4><div class="shots">${fx.map(x=>shot(s,x)).join("")}</div>`:
        (s.v>=2?(s.good_reps?'<div class="clean">✓ Clean set – no form issues detected.</div>':""):
         ((s.reps||[]).some(r=>r.faults.length)?`<div class="note">Form issues: ${[...new Set(s.reps.flatMap(r=>r.faults))].map(f=>LABEL[f]||f).join(", ")} – this set was recorded before snapshots were added.</div>`:""))}
