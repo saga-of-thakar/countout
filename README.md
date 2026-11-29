@@ -14,7 +14,7 @@ No app, no account, no subscription. **Your video never leaves your device** –
 - **Try it in 5 seconds:** raise your hand and watch it count – no setup
 - Works with the camera **in front of you, to the side or anywhere in between** – on a laptop or a **phone** (front or back camera)
 - **Checks your framing first** and tells you what's wrong ("step back – your feet are cut off") instead of counting garbage
-- **Hands-free**: starts when you're in position, finishes when you stop
+- **You start it:** tap Start, get into position during a short countdown (5 s, or 8 s for floor exercises on a phone); the set finishes when you reach your target or stop moving
 - Live depth meter and cues: *Go deeper*, *Chest up*, *Hips sagging*
 - After each set: depth of every rep, an annotated **photo of each rep to fix** with a tip, and your **best rep** to copy
 - History of your sets, kept in this browser, with **Download my history**
@@ -27,7 +27,9 @@ Your camera video and workout results **never leave your device** – nothing ab
 
 Open **https://saga-of-thakar.github.io/countout/**, allow the camera, and get your whole body in the frame (2–3 m away; on a phone, prop it up in portrait).
 
-Keyboard: **Space** starts / finishes a set. Started at the laptop? Walk back and stand still for 2 seconds – it recalibrates to where you are.
+On a laptop, **Space** starts / finishes a set.
+
+**Camera stuck on a black screen?** Some phone browsers turn the camera on but don't start the picture; CountOut retries once and then asks you to tap the screen. If it still doesn't start, close other tabs using the camera and reload.
 
 Run it yourself – any static web server works (the camera needs `https://` or `localhost`):
 
@@ -37,6 +39,8 @@ python3 -m http.server 8000      # then open http://localhost:8000
 ```
 
 ## How it works
+
+In one line: **on-device computer vision finds your joints; simple, open rules count and check your reps.** No cloud, no chatbot.
 
 - **Pose tracking:** [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) (lite) on the GPU via WebGL, giving 2D image points and 3D world points. Without WebGL it falls back to [MoveNet](https://github.com/tensorflow/tfjs-models/tree/master/pose-detection) on WebAssembly (2D only, ~5–9 fps).
 - **Framing gate:** a joint only counts when it is confidently detected *and* inside the frame (knee confidence ≥ 0.7 – legs hidden behind furniture score ~0.4). Reps where the hips/knees drop out of view for more than 30 % of the rep are discarded.
