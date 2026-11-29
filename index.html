@@ -217,6 +217,23 @@ html,body,.bar,#stage{-webkit-user-select:none;user-select:none;-webkit-touch-ca
   #footBar #go{position:static;transform:none;width:100%;max-width:420px;min-width:0;box-shadow:none}
   #stage .card{max-height:calc(100% - 20px)}
 }
+/* live demo status: one big line, fixed height, never wraps */
+#idleStrip .dq{flex-wrap:nowrap;white-space:nowrap;height:40px;font-size:22px;font-weight:800;gap:10px}
+#idleStrip #demoT{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#idleStrip .dI{display:inline-block;font-size:26px;width:32px;text-align:center}
+#idleStrip[data-s="raise"] .dI{animation:bob 1.1s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(5px)}50%{transform:translateY(-6px)}}
+#idleStrip[data-s="up"] #demoT{color:var(--good)}
+#idleStrip[data-s="away"] #demoT,#idleStrip[data-s="hands"] #demoT{color:var(--warn)}
+#idleStrip .dc{flex:none;min-width:44px;height:40px;line-height:40px;text-align:center;border-radius:12px;background:#34d39922;font-size:26px;visibility:hidden}
+#idleStrip .dc.on{visibility:visible}
+#idleStrip .dc.bump{animation:bump .35s ease-out}
+@keyframes bump{40%{transform:scale(1.35)}}
+#idleStrip .ipv{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:700px){#idleStrip .dq{font-size:19px;height:36px}#idleStrip .dc{height:36px;line-height:36px;font-size:22px;min-width:40px}#idleStrip .dI{font-size:22px;width:26px}}
+@media (max-width:700px) and (min-height:501px){#idleStrip #idleGo{display:none}}
+#exBtn.pulse{animation:pulse 1.2s infinite}
+@media (max-width:360px){#idleStrip .dq{font-size:17px;gap:6px}#idleStrip .ipv{font-size:10.5px}}
 </style></head>
 <body>
 <div class="bar" role="toolbar" aria-label="Controls">
@@ -246,8 +263,8 @@ html,body,.bar,#stage{-webkit-user-select:none;user-select:none;-webkit-touch-ca
   </div>
 </div>
 <div id="idleStrip" class="hidden">
-  <div class="isl"><div class="dq">✋ <span id="demoT"><b>Try it:</b> raise your hand</span> <span class="dc"><span id="demoN">0</span>/3</span></div>
-    <div class="ipv">📷 Nothing is recorded until you tap Start · 🔒 stays on this device</div>
+  <div class="isl"><div class="dq"><span id="demoI" class="dI">✋</span><span id="demoT">Raise a hand high</span><span class="dc" id="demoC"><span id="demoN">0</span></span></div>
+    <div class="ipv">🔒 Stays on this device · nothing recorded until Start</div>
     <a href="#" id="nothingDl" class="hidden" style="font-size:12px">Nothing got counted? Download that attempt to report it</a></div>
   <button class="btn primary" id="idleGo">Start</button>
 </div>
@@ -279,12 +296,12 @@ html,body,.bar,#stage{-webkit-user-select:none;user-select:none;-webkit-touch-ca
 <div id="footBar"></div>
 <script type="module">
 import {FilesetResolver,PoseLandmarker} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
-import {RepEngine,CycleEngine,HoldEngine,EXERCISES,measure} from "./engine.js?v=2026.11.29-20";
-import {saveSession,saveSnapshot,saveRecording,exportAll} from "./store.js?v=2026.11.29-20";
+import {RepEngine,CycleEngine,HoldEngine,EXERCISES,measure} from "./engine.js?v=2026.11.29-21";
+import {saveSession,saveSnapshot,saveRecording,exportAll} from "./store.js?v=2026.11.29-21";
 
 const $=id=>document.getElementById(id);
 const IDS=[11,12,13,14,15,16,23,24,25,26,27,28];
-const BUILD="2026.11.29-20";
+const BUILD="2026.11.29-21";
 const pct=a=>Math.max(0,Math.min(100,Math.round((180-a)/0.9)));   // depth score: 100% = hips at knee level / shoulders at half height
 const Q=new URLSearchParams(location.search), REPLAY=Q.get("replay"), VIDEO=Q.get("video"), SPEED=+(Q.get("speed")||1);
 const store={get(k,d){try{const v=localStorage.getItem("fc."+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("fc."+k,JSON.stringify(v))}catch{}}};
@@ -317,7 +334,11 @@ document.addEventListener("pointerdown",unlockVoice,{once:true});document.addEve
 
 /* ---------- UI helpers ---------- */
 function demoStatus(t){const el=$("demoT");if(!el)return;if(t){el.dataset.wait="1";el.innerHTML=`<span class="spin" style="width:16px;height:16px;border-width:2px;margin-right:6px"></span>${t}`;$("demoN").parentElement.style.visibility="hidden";}
-  else if(el.dataset.wait){delete el.dataset.wait;el.innerHTML="<b>Try it:</b> raise your hand";$("demoN").parentElement.style.visibility="visible";}}
+  else if(el.dataset.wait){delete el.dataset.wait;el.textContent="";$("demoN").parentElement.style.visibility="";setDemo("away",true);}}
+const DEMO_TXT={away:["✋","Step into view"],hands:["✋","Step back – show your hands"],raise:["✋",""],up:["✅","Hand up ✓ Lower it"]};
+function setDemo(k,force){const strip=$("idleStrip"),el=$("demoT");if(!el||el.dataset.wait)return;if(!force&&strip.dataset.s===k)return;
+  strip.dataset.s=k;const [i,t]=DEMO_TXT[k];$("demoI").textContent=i;
+  el.textContent=k==="raise"?((st.demo?.reps||0)?"Again – hand up high":"Raise a hand high"):t;}
 function show(id,on){$(id).classList.toggle("hidden",!on);}
 function cue(text,cls="",ms=1600){const e=$("cue");e.textContent=text;e.className="show "+cls;st.cueUntil=performance.now()+ms;clearTimeout(st.cueT);st.cueT=setTimeout(()=>{if(performance.now()>=st.cueUntil)e.className="";},ms);}
 function flash(bad){const f=$("flash");f.className="hud on"+(bad?" bad":"");setTimeout(()=>f.className="hud",260);}
@@ -337,7 +358,7 @@ function syncControls(){document.querySelectorAll(".seg button").forEach(b=>b.se
   if(st.state==="active"){g.textContent="Finish set";g.className="btn stop";}
   else if(st.state==="setup"||st.state==="countdown"){g.textContent="Cancel";g.className="btn";}
   else {g.textContent=st.state==="summary"?"Next set":"Start";g.className="btn primary";}
-  g.classList.toggle("hidden",st.state==="idle");
+  g.classList.toggle("hidden",st.state==="idle"&&!portraitPhone.matches);
   show("idleStrip",st.state==="idle");show("cueBand",st.state==="active");show("cardIdle",false);document.getElementById("stage").classList.toggle("idle",st.state==="idle");
   setCount();
   const card=["setup","summary","loading","error","idle"].includes(st.state);
@@ -425,7 +446,7 @@ function newEngine(){
   bestInfo=null;st.snaps=[];st.rec=[];setCount();setMeter(null);}
 
 /* ---------- state machine ---------- */
-function enterSetup(){keepAwake(true);show("cardIdle",false);show("exSheet",false);show("nothingDl",false);$("go").classList.remove("pulse");st.state="setup";st.readySince=null;st.armed=true;newEngine();show("cardSum",false);show("cardSetup",true);
+function enterSetup(){keepAwake(true);show("cardIdle",false);show("exSheet",false);show("nothingDl",false);$("go").classList.remove("pulse");$("exBtn").classList.remove("pulse");st.state="setup";st.readySince=null;st.armed=true;newEngine();show("cardSum",false);show("cardSetup",true);
   const E=EXERCISES[st.ex];$("setupT").textContent=E.name+(E.beta?" (beta)":"");
   const floor=st.ex==="pushup"||st.ex==="plank";
   const phone=matchMedia("(pointer:coarse)").matches;
@@ -513,15 +534,19 @@ function onFrame(L,t,Wd=null){ window.__lastL=L||window.__lastL;
   const E=st.engine; if(!E)return;
   ctx.clearRect(0,0,W,H); if(REPLAY)bg(ctx,W,H);
   if(!L&&st.state==="setup"){$("ck1t").textContent="Step into the frame";["ck1","ck2","ck3"].forEach(i=>$(i).classList.remove("ok"));st.readySince=null;}
+  if(!L&&st.state==="idle")setDemo("away");
   if(!L){ if(st.state==="active"&&E.reps+E.partials===0&&!(E.goodMs>0)&&Date.now()-st.setStart>30000){st.state="idle";syncControls();cue("No one seen – tap Start when you're ready","warn",3000);keepAwake(false);return;}
     if(st.state==="active"){st.missingSince??=t; if(t-st.missingSince>6000&&E.reps+E.partials>0)finish("left frame");
       if(performance.now()>st.cueUntil)cue("Step back into view","warn",600);} setMeter(null); return; }
   st.missingSince=null;
   const faulting=Object.keys(E.faultSince||{}).length>0;
+  if(st.state==="idle"&&(!REPLAY||Q.get("demo"))){st.demo??=new CycleEngine("handraise",{aspect:W/H,on:(k,d)=>{if(k!=="rep")return;const n=st.demo.reps;$("demoN").textContent=n;
+      const c=$("demoC");c.classList.add("on");c.classList.remove("bump");void c.offsetWidth;c.classList.add("bump");flash(false);
+      if(n<3)say(String(n),{force:true});if(n===3){say("3. Nice, it's tracking you. Pick an exercise and tap Start.",{key:"demo",force:true});["idleGo","go","exBtn"].forEach(i=>$(i).classList.add("pulse"));}}});
+    const dm=st.demo.step(L,t,Wd),up=st.demo.phase!=="up";
+    setDemo(up?"up":dm&&dm.missing?"hands":"raise");
+    drawSkeleton(ctx,L,W,H,{color:up?"#34d399":"#7dd3fc",width:up?6:4});return;}
   drawSkeleton(ctx,L,W,H,{color:faulting&&st.state==="active"?"#f87171":"#7dd3fc"});
-  if(st.state==="idle"&&(!REPLAY||Q.get("demo"))){st.demo??=new CycleEngine("handraise",{aspect:W/H,on:(k,d)=>{if(k!=="rep")return;const n=st.demo.reps;$("demoN").textContent=n;flash(false);
-      say(String(n),{force:true});if(n===3){$("demoT").innerHTML="<b>Nice – it's tracking you!</b> Pick an exercise ▾ and tap Start";say("Nice. It's tracking you.",{key:"demo"});$("idleGo").classList.add("pulse");$("go").classList.add("pulse");}}});
-    st.demo.step(L,t,Wd);return;}
   if(st.state==="setup"){const mm=measure(L,W/H,Wd);mm.ready=E.readyCheck(mm);
     const c1=EXERCISES[st.ex].floor?mm.floorBody:mm.fullBody,c2=(CHECK2[st.ex]?CHECK2[st.ex][0](mm):true),c3=mm.ready;
     $("ck1").classList.toggle("ok",!!c1);$("ck2").classList.toggle("ok",!!c2);$("ck3").classList.toggle("ok",!!c3);
