@@ -49,7 +49,7 @@ kbd{font:12px ui-monospace,monospace;background:var(--panel2);border:1px solid v
 #stage.user video,#stage.user canvas#c{transform:scaleX(-1)}
 #stage:not(.user) video,#stage:not(.user) canvas#c{transform:none}
 @media (max-width:700px), (max-height:500px){
-  .bar{gap:8px;padding-bottom:8px}.brand .by{display:none}.hide-xs{display:none}
+  .bar{gap:8px;padding-bottom:8px}.hide-xs{display:none}
   .seg button{padding:8px 10px}.btn{padding:10px 14px}.brand{font-size:16px}.bar{flex-wrap:nowrap}
   #go{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:15;min-width:min(260px,70vw);padding:16px 22px;font-size:18px;border-radius:999px;box-shadow:0 10px 30px #000a}
 #stage #chip{bottom:auto;top:8px;left:auto;right:46px;font-size:10px;padding:3px 6px}
@@ -239,10 +239,13 @@ html,body,.bar,#stage{-webkit-user-select:none;user-select:none;-webkit-touch-ca
 .brand .bn{display:flex;flex-direction:column;line-height:1.05}
 .brand .tag{font-size:11px;font-weight:600;color:var(--good);letter-spacing:0;margin-top:2px;white-space:nowrap}
 @media (max-width:360px){.bar{padding-left:10px;padding-right:10px;gap:6px}.brand{gap:6px;margin-right:0}.brand .logo{width:26px;height:26px}.brand .tag{font-size:10px}#exBtn{padding:9px 10px}#gear{padding:9px 10px}}
+.brand .bt{white-space:nowrap}.brand .bt .by{font-size:11px;margin-left:3px;text-decoration:none}
+@media (max-width:400px){.brand .bt .ln{display:none}}
+@media (max-width:360px){.brand .bt .by{font-size:10px;margin-left:1px}}
 </style></head>
 <body>
 <div class="bar" role="toolbar" aria-label="Controls">
-  <div class="brand"><img class="logo" src="logo.svg" alt="" width="30" height="30"><span class="bn">CountOut<small class="tag">your workout, counted</small></span> <a class="by" href="https://github.com/saga-of-thakar/countout" target="_blank" rel="noopener">by Sagar Thakar</a></div>
+  <div class="brand"><img class="logo" src="logo.svg" alt="" width="30" height="30"><span class="bn"><span class="bt">CountOut <a class="by" href="https://github.com/saga-of-thakar/countout" target="_blank" rel="noopener">by Sagar<span class="ln"> Thakar</span></a></span><small class="tag">your workout, counted</small></span></div>
   <div class="seg" role="group" aria-label="Exercise">
     <button data-ex="squat" aria-pressed="true">Squats</button>
     <button data-ex="pushup" aria-pressed="false">Push-ups</button>
@@ -301,12 +304,12 @@ html,body,.bar,#stage{-webkit-user-select:none;user-select:none;-webkit-touch-ca
 <div id="footBar"></div>
 <script type="module">
 import {FilesetResolver,PoseLandmarker} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
-import {RepEngine,CycleEngine,HoldEngine,EXERCISES,measure} from "./engine.js?v=2026.11.29-22";
-import {saveSession,saveSnapshot,saveRecording,exportAll} from "./store.js?v=2026.11.29-22";
+import {RepEngine,CycleEngine,HoldEngine,EXERCISES,measure} from "./engine.js?v=2026.11.29-23";
+import {saveSession,saveSnapshot,saveRecording,exportAll} from "./store.js?v=2026.11.29-23";
 
 const $=id=>document.getElementById(id);
 const IDS=[11,12,13,14,15,16,23,24,25,26,27,28];
-const BUILD="2026.11.29-22";
+const BUILD="2026.11.29-23";
 const pct=a=>Math.max(0,Math.min(100,Math.round((180-a)/0.9)));   // depth score: 100% = hips at knee level / shoulders at half height
 const Q=new URLSearchParams(location.search), REPLAY=Q.get("replay"), VIDEO=Q.get("video"), SPEED=+(Q.get("speed")||1);
 const store={get(k,d){try{const v=localStorage.getItem("fc."+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("fc."+k,JSON.stringify(v))}catch{}}};
