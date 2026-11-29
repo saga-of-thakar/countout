@@ -21,10 +21,10 @@ export const EXERCISES = {
     ],
   },
   pushup: {
-    name: "Push-ups", joint: "elbow", inPosition: m => m.tilt != null && m.tilt < 45,   // body roughly horizontal
+    name: "Push-ups", joint: "elbow", floor: true, inPosition: m => m.bodyTilt != null && m.bodyTilt < 45,   // body roughly horizontal
     up: 150, down: 100, shallow: 125,          // depth-equivalent elbow angle
     setup: "Front or side view both work – keep your whole body in view, camera low if you can.",
-    readyText: "Get into a high plank",
+    readyText: "High plank, arms straight",
     partial: { label: "Lower your chest", tip: "Lower until your elbows reach 90° – chest a fist's height from the floor.", target: "below 100°" },
     faults: [
       { id: "sag", label: "Hips sagging", metric: "hipLine", bad: m => m.hipLine < 150 && m.hipBelow, target: "160°+ body line", unit: "° body line",
@@ -52,7 +52,7 @@ export const EXERCISES = {
     faults: [],
   },
   plank: {
-    name: "Plank", kind: "hold", beta: true,
+    name: "Plank", kind: "hold", beta: true, floor: true,
     setup: "Side-on to the camera, laptop or phone low, whole body in view.",
     readyText: "Get into a plank",
     faults: [
@@ -153,6 +153,12 @@ export function measure(L, aspect = 4 / 3, Wd = null) {
   // feet apart relative to hip width (front view)
   m.feetSpread = okv(23) && okv(24) && okv(27) && okv(28) && Math.abs(P(23).x - P(24).x) > 0.01 ? Math.abs(P(27).x - P(28).x) / Math.abs(P(23).x - P(24).x) : null;
   m.upperBody = (parts.shoulders || okv(0, 0.5)) && (okv(15, 0.3) || okv(16, 0.3));
+  if (ok([11, 23]) || ok([12, 24])) {
+    const sh = ok([11, 12]) ? mid(11, 12) : V(best.s.sh), hp = ok([23, 24]) ? mid(23, 24) : V(best.s.hip), d = sub(hp, sh);
+    m.tiltSH = Math.asin(Math.min(1, Math.abs(d[1]) / len(d))) * 180 / Math.PI;   // torso vs horizontal
+  }
+  m.bodyTilt = m.tilt ?? m.tiltSH ?? null;
+  m.floorBody = parts.shoulders && parts.hips && (okv(15, 0.3) || okv(16, 0.3));   // push-ups/plank: feet often hidden
   return m;
 }
 
@@ -172,7 +178,7 @@ export class RepEngine {
   readyCheck(m) {
     if (this.exId === "lunge") return m.fullBody && m.kneeMin != null && m.kneeMin > 135;
     if (this.exId === "squat") return m.fullBody && m.knee != null && m.knee > 140 && (m.is3d || (m.shoulderSpread ?? 0) < 0.6);
-    return m.fullBody && m.elbow != null && m.elbow > 135 && m.tilt != null && m.tilt < 35;
+    return m.floorBody && (m.elbow == null || m.elbow > 130) && m.bodyTilt != null && m.bodyTilt < 40;
   }
   // feed one frame; t = ms timestamp. Returns the measurements.
   step(L, t, Wd = null) {
@@ -263,11 +269,14 @@ export class CycleEngine {
   // openness 0..1+ → depth-style angle so the UI meter and depth % work unchanged (100 % = fully open)
   step(L, t, Wd = null) {
     const m = measure(L, this.aspect, Wd); this.lastM = m; m.ready = this.readyCheck(m);
-    const E = this.ex, need = E.legs ? m.fullBody : m.upperBody;
-    if ((m.armUp == null && m.handOverHead == null) || !need) { m.missing = true; if (this.phase !== "up") this.miss++; return m; }
+    const E = this.ex, headOrShoulders = m.cut && (!m.cut.includes("shoulders") || !m.cut.includes("head"));
+    // demo (arms only): a hand that leaves the frame while head/shoulders are visible counts as "hand down"
+    const handGone = !E.legs && m.armUp == null && m.handOverHead == null && headOrShoulders;
+    const need = E.legs ? m.fullBody : (m.upperBody || handGone);
+    if (((m.armUp == null && m.handOverHead == null) && !handGone) || !need) { m.missing = true; if (this.phase !== "up") this.miss++; return m; }
     const dt = this.lastT == null ? 33 : Math.max(1, t - this.lastT); this.lastT = t;
     const a = 1 - Math.exp(-dt / 60), legs = m.feetSpread ?? 1;
-    let arms = E.legs ? (m.armUpBoth ?? m.armUp) : m.armUp;
+    let arms = E.legs ? (m.armUpBoth ?? m.armUp) : (handGone ? -1 : m.armUp);
     if (!E.legs && m.handOverHead != null) arms = Math.max(arms ?? -1, m.handOverHead > 0.5 ? 0.5 : m.handOverHead < -1.5 ? -0.5 : (arms ?? -0.5));
     this.ema = this.ema == null ? arms : this.ema + a * (arms - this.ema);
     const armsOpen = Math.max(0, Math.min(1.2, (this.ema - E.closeAt) / (0.5 - E.closeAt))), legsOpen = Math.max(0, Math.min(1.2, (legs - 1) / 0.8));
@@ -299,7 +308,7 @@ export class CycleEngine {
 export class HoldEngine {
   constructor(exId, opts = {}) { this.ex = EXERCISES[exId]; this.exId = exId; this.aspect = opts.aspect || 4 / 3; this.on = opts.on || (() => {}); this.debounceMs = opts.debounceMs ?? 400; this.reset(); }
   reset() { Object.assign(this, { reps: 0, partials: 0, events: [], phase: "up", lastT: null, holdMs: 0, goodMs: 0, inPos: false, outSince: null, lastActivity: null, lastM: null, faultSince: {}, faultCount: {}, ema: null, ended: false }); }
-  readyCheck(m) { return m.fullBody && m.tilt != null && m.tilt < 35 && m.hipLine != null; }
+  readyCheck(m) { return m.floorBody && m.bodyTilt != null && m.bodyTilt < 40; }
   step(L, t, Wd = null) {
     const m = measure(L, this.aspect, Wd); this.lastM = m; m.ready = this.readyCheck(m);
     const dt = this.lastT == null ? 0 : Math.min(500, Math.max(0, t - this.lastT)); this.lastT = t;
@@ -308,7 +317,7 @@ export class HoldEngine {
       this.outSince = null; if (!this.inPos) { this.inPos = true; this.phase = "down"; this.on("start", { t }); }
       this.holdMs += dt; let bad = null;
       for (const f of this.ex.faults) {
-        if (f.bad(m)) { this.faultSince[f.id] ??= t; if (t - this.faultSince[f.id] >= this.debounceMs) bad = f;
+        if (m[f.metric] != null && f.bad(m)) { this.faultSince[f.id] ??= t; if (t - this.faultSince[f.id] >= this.debounceMs) bad = f;
           if (t - this.faultSince[f.id] >= this.debounceMs && !this.faultCount[f.id + "@" + this.faultSince[f.id]]) {
             this.faultCount[f.id + "@" + this.faultSince[f.id]] = 1; this.on("fault", { t, fault: f, value: m[f.metric], m, L, Wd, rep: Math.floor(this.holdMs / 1000) }); } }
         else delete this.faultSince[f.id];
@@ -317,7 +326,7 @@ export class HoldEngine {
       const s = Math.floor(this.goodMs / 1000); if (s > this.reps) { this.reps = s; this.lastActivity = t; this.on("tick", { t, s, held: Math.floor(this.holdMs / 1000) }); }
       m.angle = bad ? 125 : 95;   // meter: in the green while form is good
     } else {
-      m.missing = !m.fullBody;
+      m.missing = !m.floorBody;
       if (this.inPos) { this.outSince ??= t; if (t - this.outSince > 2000 && !this.ended && this.holdMs > 3000) { this.ended = true; this.on("end", { t, holdMs: this.holdMs, goodMs: this.goodMs }); } }
     }
     m.phase = this.phase; return m;

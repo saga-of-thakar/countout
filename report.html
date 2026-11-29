@@ -16,7 +16,7 @@ header h1{font-size:24px;margin:0;letter-spacing:-.02em}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#04101f}
 .seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px}
 .seg button{border:0;background:none;color:var(--muted);padding:6px 12px;border-radius:7px;cursor:pointer;font:inherit;font-weight:600}
-.seg{overflow-x:auto;max-width:100%;scrollbar-width:none}.seg button{white-space:nowrap}
+.seg{flex-wrap:wrap;max-width:100%}.seg button{white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--panel2);color:var(--text)}
 .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
@@ -55,6 +55,7 @@ h4{margin:0 0 8px;font-size:13px;color:var(--muted);text-transform:uppercase;let
 .empty{text-align:center;padding:60px 20px;color:var(--muted)}
 #lb{position:fixed;inset:0;background:#000e;display:none;align-items:center;justify-content:center;z-index:9;padding:20px;flex-direction:column;gap:10px}
 #lb.on{display:flex}#lb img{max-width:96vw;max-height:84vh;border-radius:10px}#lb div{color:var(--muted)}
+@media (max-width:700px){.long{display:none}header h1{font-size:20px}}
 @media (max-width:860px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2,.set-b{grid-template-columns:1fr}.focus{grid-template-columns:1fr}}
 </style></head><body>
 <div class="wrap">
@@ -63,7 +64,7 @@ h4{margin:0 0 8px;font-size:13px;color:var(--muted);text-transform:uppercase;let
   <button class="btn" id="export" title="Download all your sets and photos as one file">Export</button>
   <button class="btn" id="wipe" title="Delete every set and photo from this browser">Delete all</button>
   <a class="btn primary" href="./">← Back to coach</a></header>
-<p class="muted" style="margin:-8px 0 16px">🔒 Saved only in this browser, on this device – your sets and photos are never sent to the maker (Sagar Thakar) or anyone else. Clearing site data or switching browser/device starts fresh, so use Export to keep a copy.</p>
+<p class="muted" style="margin:-8px 0 16px">🔒 Saved only on this device – never sent to the maker (Sagar Thakar) or anyone else.<span class="long"> Clearing site data or switching browser/device starts fresh, so use Export to keep a copy.</span></p>
 <div id="top"></div>
 <div class="sets" id="sets"><div class="empty">Loading…</div></div>
 <footer class="muted" style="margin-top:28px;font-size:13px">CountOut by Sagar Thakar · <a href="https://github.com/saga-of-thakar/countout" target="_blank" rel="noopener">open source</a> · not medical advice</footer>
