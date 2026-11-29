@@ -304,12 +304,12 @@ html,body,.bar,#stage{-webkit-user-select:none;user-select:none;-webkit-touch-ca
 <div id="footBar"></div>
 <script type="module">
 import {FilesetResolver,PoseLandmarker} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
-import {RepEngine,CycleEngine,HoldEngine,EXERCISES,measure} from "./engine.js?v=2026.11.29-23";
-import {saveSession,saveSnapshot,saveRecording,exportAll} from "./store.js?v=2026.11.29-23";
+import {RepEngine,CycleEngine,HoldEngine,EXERCISES,measure} from "./engine.js?v=2026.11.29-24";
+import {saveSession,saveSnapshot,saveRecording,exportAll} from "./store.js?v=2026.11.29-24";
 
 const $=id=>document.getElementById(id);
 const IDS=[11,12,13,14,15,16,23,24,25,26,27,28];
-const BUILD="2026.11.29-23";
+const BUILD="2026.11.29-24";
 const pct=a=>Math.max(0,Math.min(100,Math.round((180-a)/0.9)));   // depth score: 100% = hips at knee level / shoulders at half height
 const Q=new URLSearchParams(location.search), REPLAY=Q.get("replay"), VIDEO=Q.get("video"), SPEED=+(Q.get("speed")||1);
 const store={get(k,d){try{const v=localStorage.getItem("fc."+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("fc."+k,JSON.stringify(v))}catch{}}};
@@ -628,12 +628,26 @@ async function getCamera(){if(!window.isSecureContext)throw new Error("The camer
   catch(e){if(e.name==="NotAllowedError")throw new Error("Camera access is blocked. Click the camera icon in the address bar, choose Allow, then reload.");
     demoStatus("Camera busy – retrying…");await new Promise(r=>setTimeout(r,1500));}}
   throw new Error("The camera is unavailable. Quit other apps using it (FaceTime, Meet, Zoom) and reload.");}
+/* Some phone browsers (seen: Brave on Android) turn the camera on but never start the <video>.
+   Play it explicitly; if no frame arrives, restart the camera once; then ask for a tap (a user gesture allows play). */
+const camReady=()=>v.readyState>=2&&v.videoWidth>0;
+const waitCam=ms=>new Promise(r=>{const t0=performance.now();const f=()=>camReady()?r(true):performance.now()-t0>ms?r(false):setTimeout(f,100);f();});
+async function freshCamera(){try{v.srcObject?.getTracks().forEach(t=>t.stop());}catch{}v.srcObject=await getCamera();}
+async function startVideo(){
+  v.play().catch(()=>{});if(await waitCam(4000))return;
+  diag({status:"video-stalled",try:1});await freshCamera();v.play().catch(()=>{});if(await waitCam(4000))return;
+  diag({status:"video-stalled",try:2});demoStatus("Tap anywhere to turn on the camera");
+  await new Promise(done=>{let busy=false;const h=async()=>{if(busy)return;busy=true;
+      v.play().catch(()=>{});let ok=await waitCam(1500);
+      if(!ok){try{await freshCamera();}catch(e){}v.play().catch(()=>{});ok=await waitCam(3000);}
+      busy=false;if(ok){document.removeEventListener("pointerdown",h,true);demoStatus("Getting ready…");done();}};
+    document.addEventListener("pointerdown",h,true);});}
 async function init(){
   const hasGL=!!(document.createElement("canvas").getContext("webgl2")||document.createElement("canvas").getContext("webgl"));
   if(VIDEO){document.getElementById("stage").classList.add("file");v.autoplay=false;v.removeAttribute("autoplay");v.preload="auto";v.src=VIDEO;v.muted=true;v.playbackRate=+(Q.get("rate")||1);await new Promise((r,j)=>{v.oncanplay=r;v.onerror=()=>j(new Error("Video failed to load"));});
     v.onended=()=>{window.FC.videoDone=true;if(st.state==="active")finish("video end");};
     window.FC.playVideo=()=>v.play();}
-  else {demoStatus("Starting camera…");v.srcObject=await getCamera();}
+  else {demoStatus("Starting camera…");v.srcObject=await getCamera();await startVideo();}
   await new Promise(r=>v.readyState>=2?r():v.onloadeddata=r);
   W=v.videoWidth;H=v.videoHeight;c.width=W;c.height=H;$("camRes").textContent=W+"×"+H;
   if(!VIDEO)navigator.mediaDevices.enumerateDevices().then(ds=>{if(ds.filter(d=>d.kind==="videoinput").length>1)show("flipTop",true);}).catch(()=>{});
