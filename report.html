@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><title>CountOut Reports</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="author" content="Sagar Thakar">
-<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#0b0d12"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CountOut">
 <style>
 :root{--bg:#0b0d12;--panel:#141821;--panel2:#1b202b;--line:#262d3b;--text:#f2f4f8;--muted:#98a2b3;--good:#34d399;--warn:#fbbf24;--bad:#f87171;--accent:#60a5fa;--sq:#60a5fa;--pu:#c084fc}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -52,6 +52,9 @@ h4{margin:0 0 8px;font-size:13px;color:var(--muted);text-transform:uppercase;let
 .clean{color:var(--good);font-weight:700;margin-top:12px}
 .note{color:var(--muted);font-size:13px;margin-top:10px}
 .muted{color:var(--muted)}
+.wk{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:16px;align-items:end}.wk .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wk svg{display:block;width:100%;height:auto;overflow:visible}.wk .bar:hover rect.m{opacity:.8}
+@media (max-width:700px){.wk{grid-template-columns:1fr}}
 .empty{text-align:center;padding:60px 20px;color:var(--muted)}
 #lb{position:fixed;inset:0;background:#000e;display:none;align-items:center;justify-content:center;z-index:9;padding:20px;flex-direction:column;gap:10px}
 #lb.on{display:flex}#lb img{max-width:96vw;max-height:84vh;border-radius:10px}#lb div{color:var(--muted)}
@@ -84,11 +87,11 @@ function norm(s){ if(s.v>=2)return s;
   return {...s,v:1,reps,clean_reps:clean,form_score:total?Math.round(100*clean/total):null,
     avg_bottom:s.good_reps?Math.round(reps.filter(r=>r.kind==="rep").reduce((a,r)=>a+r.bottom,0)/s.good_reps):null,snapshots:[],target:null,
     thresholds:s.exercise==="squat"?{up:160,down:100,shallow:135}:{up:155,down:95,shallow:125}};}
-function ring(score){const r=44,C=2*Math.PI*r,v=score??0,col=v>=80?"#34d399":v>=50?"#fbbf24":"#f87171";
+function ring(score,label="FORM"){const r=44,C=2*Math.PI*r,v=score??0,col=v>=80?"#34d399":v>=50?"#fbbf24":"#f87171";
   return `<svg width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Form score ${score??"n/a"}%"><circle cx="60" cy="60" r="${r}" fill="none" stroke="#262d3b" stroke-width="10"/>
   <circle cx="60" cy="60" r="${r}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C*v/100} ${C}" transform="rotate(-90 60 60)"/>
   <text x="60" y="60" text-anchor="middle" fill="#f2f4f8" font-size="28" font-weight="800" dy="2">${score??"–"}${score!=null?"%":""}</text>
-  <text x="60" y="80" text-anchor="middle" fill="#98a2b3" font-size="11" letter-spacing="1">FORM</text></svg>`;}
+  <text x="60" y="80" text-anchor="middle" fill="#98a2b3" font-size="11" letter-spacing="1">${label}</text></svg>`;}
 function bars(s){const R=s.reps||[];if(!R.length)return'<div class="note">No reps recorded.</div>';
   const th=s.thresholds||{down:100},top=180,bot=s.exercise==="squat"?60:50,h=110,w=Math.max(22,Math.min(48,560/R.length)),gap=8;
   const y=a=>h*(top-a)/(top-bot);let o=`<svg width="100%" viewBox="0 0 ${Math.max(R.length*(w+gap),200)} ${h+22}" preserveAspectRatio="xMinYMin meet" style="max-height:150px" role="img" aria-label="Depth of each rep">`;
@@ -98,6 +101,30 @@ function bars(s){const R=s.reps||[];if(!R.length)return'<div class="note">No rep
     <text x="${i*(w+gap)+w/2}" y="${h+16}" fill="#98a2b3" font-size="11" text-anchor="middle">${i+1}</text>`;});
   return o+`<line x1="0" x2="100%" y1="${h-y(th.down)}" y2="${h-y(th.down)}" stroke="#34d399" stroke-dasharray="5 5" opacity=".8"/></svg>
    <div class="legend"><span><i style="background:#34d399"></i>clean</span><span><i style="background:#f87171"></i>form issue</span><span><i style="background:#fbbf24"></i>partial</span><span>taller = deeper · dashed = target ${s.depth_target!=null?s.depth_target+"% depth":th.down+"°"}</span></div>`;}
+const dayKey=d=>`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;   // local calendar day
+function weekly(S){const isP=F==="plank",unit=isP?"seconds":"reps",val=s=>isP?(s.good_s??0):(s.exercise==="plank"?0:(s.good_reps||0));
+  const now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),days=[];
+  for(let i=6;i>=0;i--){const d=new Date(t0);d.setDate(t0.getDate()-i);days.push({d,k:dayKey(d),v:0,n:0});}
+  const idx=Object.fromEntries(days.map((x,i)=>[x.k,i])),from=days[0].d.getTime(),prevFrom=from-7*864e5;
+  let prev=0,prevN=0,plankS=0;
+  for(const s of S){const d=new Date(s.started),ms=d.getTime(),i=idx[dayKey(d)];
+    if(i!=null){days[i].v+=val(s);days[i].n++;if(s.exercise==="plank")plankS+=s.good_s??0;}
+    else if(ms>=prevFrom&&ms<from){prev+=val(s);prevN++;}}
+  const tot=days.reduce((a,x)=>a+x.v,0),sets=days.reduce((a,x)=>a+x.n,0);
+  if(!sets&&!prevN)return"";
+  const W=420,H=130,bw=40,gap=(W-7*bw)/6,max=Math.max(...days.map(x=>x.v),1),y=v=>Math.round((H-20)*v/max),mi=days.findIndex(x=>x.v===max&&x.v>0);
+  let svg=`<svg viewBox="0 -18 ${W} ${H+22}" role="img" aria-label="Good ${unit} per day, last 7 days">`;
+  days.forEach((x,i)=>{const X=i*(bw+gap),h=x.v?Math.max(4,y(x.v)):0,lbl=x.d.toLocaleDateString(undefined,{weekday:"short"}),today=i===6;
+    const tip=`${x.d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"short"})}: ${x.v} good ${unit} · ${x.n} set${x.n===1?"":"s"}`;
+    svg+=`<g class="bar"><title>${esc(tip)}</title><rect x="${X-gap/2}" y="-18" width="${bw+gap}" height="${H+22}" fill="transparent"/>`+
+      (h?`<path class="m" d="M${X},${H} v${-(h-4)} q0,-4 4,-4 h${bw-8} q4,0 4,4 v${h-4} z" fill="var(--good)"/>`:`<rect x="${X}" y="${H-2}" width="${bw}" height="2" rx="1" fill="var(--line)"/>`)+
+      (i===mi?`<text x="${X+bw/2}" y="${H-h-6}" fill="var(--text)" font-size="12" font-weight="700" text-anchor="middle">${x.v}</text>`:"")+
+      `<text x="${X+bw/2}" y="${H+16}" fill="${today?"var(--text)":"var(--muted)"}" font-size="11" ${today?'font-weight="700"':""} text-anchor="middle">${today?"Today":esc(lbl)}</text></g>`;});
+  svg+=`<line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="var(--line)"/></svg>`;
+  const diff=tot-prev,cmp=prevN?`<small>${diff===0?"same as":diff>0?`+${diff} vs`:`${diff} vs`} the 7 days before</small>`:`<small>nothing the 7 days before</small>`;
+  return `<div class="panel" style="margin-bottom:14px"><h2>Last 7 days${F!=="all"?" · "+esc(EXN[F]):""}</h2><div class="wk"><div>${svg}</div>
+    <div class="tiles"><div class="kpi"><span>Good ${unit}</span><b>${tot}</b>${cmp}</div><div class="kpi"><span>Sets</span><b>${sets}</b>${prevN?`<small>${prevN} before</small>`:""}</div>
+    ${F==="all"&&plankS?`<div class="kpi" style="grid-column:1/-1"><span>Plank (good form)</span><b>${plankS}s</b><small>not in the rep count</small></div>`:""}</div></div></div>`;}
 const URLS={};const img=(s,x)=>URLS[`${s.id}-${x.i}`]||"";
 function shot(s,x){const cls=x.kind==="best"?"best":x.kind==="partial"?"part":"";
   return `<div class="shot ${cls}"><img loading="lazy" src="${img(s,x)}" alt="${esc(x.label)} – rep ${x.rep}" data-cap="${esc(x.label)} · rep ${x.rep} · ${x.value}${esc(x.unit||"°")} (target ${esc(x.target)})">
@@ -108,12 +135,12 @@ function setCard(s){const d=new Date(s.started),fx=(s.snapshots||[]).filter(x=>x
     <span class="when">${d.toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})} · ${d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</span>
     <span class="meta">${s.seconds}s${s.target?` · target ${s.target}`:""}${s.fps?` · ${esc(s.fps)} fps`:""}</span>${hit?'<span class="badge hit">Target hit</span>':""}
     <span class="spacer"></span><button class="icon" title="Delete this set" aria-label="Delete set" data-del="${s.id}">🗑</button></div>
-   <div class="set-b"><div class="ringbox">${ring(s.form_score)}<div class="nums">
+   <div class="set-b"><div class="ringbox">${s.form_checked===false?ring((s.good_reps+s.partial_reps)?Math.round(100*s.good_reps/(s.good_reps+s.partial_reps)):null,"FULL REPS"):ring(s.form_score)}<div class="nums">
       <div class="num"><span>${s.exercise==="plank"?"Good s":"Good"}</span><b style="color:var(--good)">${s.exercise==="plank"?(s.good_s??0):s.good_reps}</b></div><div class="num"><span>Partial</span><b style="color:${s.partial_reps?"var(--warn)":"inherit"}">${s.partial_reps}</b></div>
       <div class="num"><span>Clean</span><b>${s.clean_reps??"–"}</b></div><div class="num"><span>Avg depth</span><b>${s.avg_depth!=null?s.avg_depth+"%":(s.avg_bottom!=null?s.avg_bottom+"°":"–")}</b></div></div></div>
     <div>${s.exercise==="plank"?`<h4>Hold</h4><div style="font-size:22px;font-weight:800">${s.good_s??0}s good form <span class="muted" style="font-size:15px;font-weight:500">of ${s.hold_s??0}s held</span></div>`:`<h4>${s.exercise==="jumpingjack"?"Range of every rep":"Depth of every rep"}</h4>${bars(s)}`}
      ${fx.length?`<h4 style="margin-top:18px">Where it went wrong <span style="text-transform:none;letter-spacing:0;font-weight:400">· form cues are beta</span></h4><div class="shots">${fx.map(x=>shot(s,x)).join("")}</div>`:
-       (s.v>=2?(s.good_reps?'<div class="clean">✓ Clean set – no form issues detected.</div>':""):
+       (s.v>=2?(s.good_reps&&s.form_checked!==false?'<div class="clean">✓ Clean set – no form issues detected.</div>':""):
         ((s.reps||[]).some(r=>r.faults.length)?`<div class="note">Form issues: ${[...new Set(s.reps.flatMap(r=>r.faults))].map(f=>LABEL[f]||f).join(", ")} – this set was recorded before snapshots were added.</div>`:""))}
      ${best?`<h4 style="margin-top:18px">Your best rep – the one to copy</h4><div class="shots">${shot(s,best)}</div>`:""}
     </div></div></article>`;}
@@ -124,7 +151,7 @@ function render(){const S=ALL.filter(s=>F==="all"||s.exercise===F);
   if(top&&S.length>1){const [id,n]=top;focus=`<div class="panel" style="margin-bottom:14px"><h2>Work on this next</h2><div style="font-size:18px;font-weight:800;color:var(--bad)">${esc(LABEL[id]||id)}</div>
     <p style="margin:4px 0 0">${esc(TIPS[id]||"")} <span class="muted">(${n} rep${n>1?"s":""} in your last ${Math.min(5,S.length)} sets)</span></p></div>`;}
   const latest=S[0], rest=S.slice(1);
-  document.getElementById("top").innerHTML=latest?`<h2 class="sect">Your latest set</h2>`:"";
+  document.getElementById("top").innerHTML=latest?weekly(S)+`<h2 class="sect">Your latest set</h2>`:"";
   document.getElementById("sets").innerHTML=latest?setCard(latest)+focus+(rest.length?`<h2 class="sect">Earlier sets on this device</h2>`+rest.map(setCard).join(""):"")
     :`<div class="empty"><h2 style="color:var(--text)">No sets yet</h2>Do a set in the <a href="./">coach</a> and it will appear here with photos of anything to fix.</div>`;
   const h=location.hash.slice(1);if(h){const el=document.getElementById(h);if(el){el.classList.add("hl");el.scrollIntoView({behavior:"smooth"});}}}

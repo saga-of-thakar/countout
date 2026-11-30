@@ -6,7 +6,7 @@
 <meta name="author" content="Sagar Thakar">
 <meta name="description" content="CountOut: your workout, counted. A free, private, in-browser workout coach by Sagar Thakar. Counts squats, push-ups and lunges out loud. Video never leaves your device.">
 <meta property="og:title" content="CountOut: your workout, counted"><meta property="og:description" content="Free, in-browser workout counter. Prop up your phone, it counts your reps. Nothing leaves your device."><meta property="og:image" content="https://saga-of-thakar.github.io/countout/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://saga-of-thakar.github.io/countout/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CountOut">
 <style>
 :root{--bg:#0b0d12;--panel:#151922;--panel2:#1c212c;--line:#2a3140;--text:#f2f4f8;--muted:#98a2b3;--good:#34d399;--warn:#fbbf24;--bad:#f87171;--accent:#60a5fa;--accent-ink:#04101f}
 *{box-sizing:border-box}
@@ -101,6 +101,7 @@ kbd{font:12px ui-monospace,monospace;background:var(--panel2);border:1px solid v
 @keyframes sp{to{transform:rotate(360deg)}}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 #60a5fa88}50%{box-shadow:0 0 0 12px #60a5fa00}}.pulse{animation:pulse 1.2s infinite}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+.rest .rt{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#60a5fa14;font-size:15px}.rest .rt b{font-variant-numeric:tabular-nums;font-size:18px}.rest .rt span{flex:1;min-width:160px}.rest .rt .btn{padding:6px 10px;font-size:13px}
 .stat{background:#ffffff0a;border:1px solid #ffffff14;border-radius:12px;padding:10px 12px}
 .stat b{display:block;font-size:30px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .stat span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
@@ -267,6 +268,8 @@ html,body,.bar,#stage{-webkit-user-select:none;user-select:none;-webkit-touch-ca
     <div class="srow"><span>Voice coach</span><div class="tog" id="tVoice" role="switch" aria-checked="true" tabindex="0"><span class="dot"></span>On</div></div>
     <div class="srow"><span>Voice</span><select id="voiceSel" aria-label="Coach voice"></select></div>
 
+    <div class="srow"><span>Form tips <sup class="beta">beta</sup><br><small class="muted">squats, push-ups, lunges</small></span><div class="tog" id="tForm" role="switch" aria-checked="false" tabindex="0"><span class="dot"></span>Off</div></div>
+    <div class="srow"><span>Rest between sets</span><select id="restSel" aria-label="Rest timer"><option value="0">Off</option><option value="30">30 s</option><option value="45">45 s</option><option value="60">60 s</option><option value="90">90 s</option><option value="120">2 min</option></select></div>
     <div class="srow" id="flipRow"><span>Camera</span><button class="btn" id="flip">Switch camera</button></div>
     <div class="srow"><a href="report.html">My sets &amp; history →</a><button class="btn" id="dlAll">Download my history</button></div>
     <p class="muted" style="font-size:12px;margin:8px 0 0">Version <span id="buildNo"></span> · camera <span id="camRes">–</span><span id="bootTl"></span>. History is kept only in this browser on this device. Clearing site data or switching browser/device starts fresh – download a copy to keep it.</p>
@@ -309,16 +312,16 @@ html,body,.bar,#stage{-webkit-user-select:none;user-select:none;-webkit-touch-ca
 /* the tracker library is imported inside downloadPose(), so a slow CDN never blocks the app, camera or status line */
 const MP_BUNDLE="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 let FilesetResolver=null,PoseLandmarker=null;
-import {RepEngine,CycleEngine,HoldEngine,EXERCISES,measure} from "./engine.js?v=2026.11.30-29";
-import {saveSession,saveSnapshot,saveRecording,exportAll} from "./store.js?v=2026.11.30-29";
+import {RepEngine,CycleEngine,HoldEngine,EXERCISES,measure} from "./engine.js?v=2026.11.30-30";
+import {saveSession,saveSnapshot,saveRecording,exportAll} from "./store.js?v=2026.11.30-30";
 
 const $=id=>document.getElementById(id);
 const IDS=[11,12,13,14,15,16,23,24,25,26,27,28];
-const BUILD="2026.11.30-29";
+const BUILD="2026.11.30-30";
 const pct=a=>Math.max(0,Math.min(100,Math.round((180-a)/0.9)));   // depth score: 100% = hips at knee level / shoulders at half height
 const Q=new URLSearchParams(location.search), REPLAY=Q.get("replay"), VIDEO=Q.get("video"), SPEED=+(Q.get("speed")||1);
 const store={get(k,d){try{const v=localStorage.getItem("fc."+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("fc."+k,JSON.stringify(v))}catch{}}};
-const st={targetHold:store.get("targetHold",30),facing:"user",ex:store.get("ex","squat"),target:store.get("target",10),voice:store.get("voice",true),auto:store.get("autostart2",false),
+const st={targetHold:store.get("targetHold",30),facing:"user",ex:store.get("ex","squat"),target:store.get("target",10),voice:store.get("voice",true),form:store.get("form",false),rest:store.get("rest",60),auto:store.get("autostart2",false),
   mode:"–",state:"idle",engine:null,setStart:0,readySince:null,cueUntil:0,missingSince:null,snaps:[],best:null,rec:[],lastSaved:null,fps:0,finishing:false};
 const v=$("v"),c=$("c"),ctx=c.getContext("2d");
 let pl=null,W=640,H=480;
@@ -365,6 +368,7 @@ function setCount(){const E=st.engine,g=E?E.reps:0,p=E?E.partials:0;
 function syncControls(){document.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ex===st.ex));
   $("exBtnT").textContent=SHORT[st.ex];
   $("tval").textContent=KIND()==="hold"?st.targetHold+" s":st.target+" reps";$("tVoice").setAttribute("aria-checked",st.voice);$("tVoice").lastChild.textContent=st.voice?"On":"Off";
+  $("tForm").setAttribute("aria-checked",st.form);$("tForm").lastChild.textContent=st.form?"On":"Off";$("restSel").value=String(st.rest);
   const busy=["setup","active"].includes(st.state);
   document.querySelectorAll(".seg button,#tminus,#tplus").forEach(b=>b.disabled=busy);$("exBtn").disabled=st.state==="active";
   const g=$("go"); g.disabled=["loading","error"].includes(st.state);
@@ -433,7 +437,7 @@ async function addSnap(src,L,kind,info,m){
 function newEngine(){
   const E=EXERCISES[st.ex];
   const Cls=E.kind==="cycle"?CycleEngine:E.kind==="hold"?HoldEngine:RepEngine;
-  st.engine=new Cls(st.ex,{aspect:W/H,on:(type,d)=>{
+  st.engine=new Cls(st.ex,{aspect:W/H,form:E.kind==="hold"||st.form,on:(type,d)=>{
     if(st.state!=="active")return;
     if(type==="depth"){if(E.kind!=="cycle")cue(E.kind==="hold"?"":"Good depth – drive up","good",900);}
     if(type==="tick"){setCount();if(d.s>0&&d.s%10===0)say(`${d.s} seconds`,{force:true});if(d.s>=st.targetHold){cue("Target reached!","good",2000);setTimeout(()=>finish("target"),1200);}}
@@ -459,7 +463,7 @@ function newEngine(){
   bestInfo=null;st.snaps=[];st.rec=[];setCount();setMeter(null);}
 
 /* ---------- state machine ---------- */
-function enterSetup(){keepAwake(true);show("cardIdle",false);show("exSheet",false);show("nothingDl",false);$("go").classList.remove("pulse");$("exBtn").classList.remove("pulse");st.state="setup";st.readySince=null;st.armed=true;newEngine();show("cardSum",false);show("cardSetup",true);
+function enterSetup(){cancelRest();keepAwake(true);show("cardIdle",false);show("exSheet",false);show("nothingDl",false);$("go").classList.remove("pulse");$("exBtn").classList.remove("pulse");st.state="setup";st.readySince=null;st.armed=true;newEngine();show("cardSum",false);show("cardSetup",true);
   const E=EXERCISES[st.ex];$("setupT").textContent=E.name+(E.beta?" (beta)":"");
   const floor=st.ex==="pushup"||st.ex==="plank";
   const phone=matchMedia("(pointer:coarse)").matches;
@@ -477,7 +481,7 @@ const CHECK2={squat:[m=>m.is3d?m.kneeOk:(m.shoulderSpread??1)<0.6,"Legs visible"
 let wakeLock=null;
 async function keepAwake(on){try{if(on&&!wakeLock&&navigator.wakeLock){wakeLock=await navigator.wakeLock.request("screen");wakeLock.addEventListener("release",()=>wakeLock=null);}
   if(!on&&wakeLock){await wakeLock.release();wakeLock=null;}}catch{}}
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&["setup","countdown","active"].includes(st.state))keepAwake(true);});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&(["setup","countdown","active"].includes(st.state)||st.restRun))keepAwake(true);});
 function goActive(){keepAwake(true);["cardIdle","exSheet","cardSum","cardSetup"].forEach(c=>show(c,false));st.state="active";st.setStart=Date.now();st.missingSince=null;st.activeT0=null;newEngine();say("Go!",{force:true});cue("Go!","good",900);syncControls();}
 async function finish(reason="manual"){
   if(st.state!=="active"||st.finishing)return;
@@ -486,19 +490,20 @@ async function finish(reason="manual"){
     const rec=st.rec.slice(),ex=st.ex;if(rec.length){const n=$("nothingDl");show("nothingDl",true);n.onclick=e=>{e.preventDefault();const a=document.createElement("a");
       a.href=URL.createObjectURL(new Blob([JSON.stringify({build:BUILD,exercise:ex,aspect:W/H,note:"nothing counted",frames:rec})],{type:"application/json"}));a.download=`countout-recording-${ex}-nothing-counted.json`;a.click();};}
     return;}
-  st.finishing=true; st.state="summary"; syncControls(); keepAwake(false);
+  st.finishing=true; st.state="summary"; syncControls(); keepAwake(restSecs()>0);
   if(bestInfo&&bestInfo.L)await addSnap(bestCv,bestInfo.L,"best",{value:pct(bestInfo.bottom),unit:"%",title:`Rep ${bestInfo.n}: your best – copy this one`,caption:`Rep ${bestInfo.n} · best rep · depth ${pct(bestInfo.bottom)}% – copy this one`,
     meta:{rep:bestInfo.n,fault_id:"best",label:"Best rep",value:pct(bestInfo.bottom),unit:"% depth",target:pct(X.down)+"%+ depth",tip:"Your cleanest, deepest rep this set – match this every time."}},bestInfo.m);
   const hold=X.kind==="hold"?{hold_s:Math.round((E.holdMs||0)/1000),good_s:Math.floor((E.goodMs||0)/1000)}:null;
   const reps=E.events.map(e=>({kind:e.kind,n:e.n||null,attempt:e.attempt,depth:pct(e.bottom),bottom:e.bottom,faults:e.faults,tempo:e.tempo}));
   const clean=reps.filter(r=>r.kind==="rep"&&!r.faults.length).length, total=E.reps+E.partials;
+  const checked=X.kind==="hold"||(X.kind!=="cycle"&&E.form!==false);
   const sum={v:2,exercise:st.ex,started:new Date(st.setStart).toISOString(),seconds:secs,target:st.target,good_reps:E.reps,partial_reps:E.partials,
-    build:BUILD,...(hold||{}),clean_reps:clean,form_score:hold?(hold.hold_s?Math.round(100*hold.good_s/hold.hold_s):null):total?Math.round(100*clean/total):null,avg_bottom:E.reps?Math.round(reps.filter(r=>r.kind==="rep").reduce((a,r)=>a+r.bottom,0)/E.reps):null,
+    build:BUILD,...(hold||{}),form_checked:checked,clean_reps:checked?clean:null,form_score:!checked?null:hold?(hold.hold_s?Math.round(100*hold.good_s/hold.hold_s):null):total?Math.round(100*clean/total):null,avg_bottom:E.reps?Math.round(reps.filter(r=>r.kind==="rep").reduce((a,r)=>a+r.bottom,0)/E.reps):null,
     avg_depth:E.reps?Math.round(reps.filter(r=>r.kind==="rep").reduce((a,r)=>a+r.depth,0)/E.reps):null,depth_target:pct(X.down),
     end_reason:reason,mode:st.mode,fps:st.fps,browser:(navigator.userAgent.match(/(Firefox|Edg|Chrome|Safari)\/[\d.]+/)||[''])[0],thresholds:{up:X.up,down:X.down,shallow:X.shallow},reps,
     snapshots:st.snaps.map((s,i)=>({i,kind:s.kind,...s.meta}))};
   say(hold?`Done. ${hold.good_s} seconds with good form.`:`Set complete. ${E.reps} good rep${E.reps===1?"":"s"}${E.partials?`, ${E.partials} partial`:""}.`,{force:true});
-  renderSummary(sum,"Saving…");
+  renderSummary(sum,"Saving…"); startRest();
   if((REPLAY||VIDEO)&&!Q.get("save")){renderSummary(sum,"Replay – not saved");st.finishing=false;window.FC.lastSummary=sum;return;}
   try{const id=await saveSession(sum); st.lastSaved=id;
     for(let i=0;i<st.snaps.length;i++)await saveSnapshot(id,i,st.snaps[i].blob);
@@ -506,6 +511,23 @@ async function finish(reason="manual"){
     renderSummary(sum,`Saved on this device · <a href="report.html#${id}">See all sets →</a>`);
   }catch(e){renderSummary(sum,`<span style="color:var(--bad)">Couldn't save: ${e.message}</span>`);}
   st.finishing=false; window.FC.lastSummary=sum;}
+/* ---------- rest timer between sets ---------- */
+function restSecs(){if((REPLAY||VIDEO)&&!Q.get("rest"))return 0;return Q.get("rest")?+Q.get("rest"):st.rest;}
+function cancelRest(){st.restRun=null;st.restEnd=0;const b=$("restBox");if(b)b.innerHTML="";}
+function startRest(){const secs=restSecs();if(!secs||st.state!=="summary")return;const run=st.restRun=Symbol();st.restEnd=Date.now()+secs*1000;st.restSaid=null;st.restWaitSince=null;
+  const tick=()=>{if(st.restRun!==run)return;if(st.state!=="summary"){cancelRest();return;}
+    const left=Math.ceil((st.restEnd-Date.now())/1000);
+    if(left===10&&st.restSaid!==10){st.restSaid=10;say("10 seconds.",{key:"rest10"});}
+    if(left<=0){st.restWaitSince??=Date.now();
+      if(st.seenAt&&Date.now()-st.seenAt<800){st.restRun=null;say("Rest over. Next set.",{force:true});enterSetup();return;}
+      if(Date.now()-st.restWaitSince>120000){st.restRun=null;keepAwake(false);const b=$("restBox");if(b)b.innerHTML=`<div class="rt"><b>Rest over</b></div>`;return;}
+      if(st.restSaid!==0){st.restSaid=0;say("Rest over. Step into view for the next set.",{key:"rest0",force:true});}}
+    restPaint();setTimeout(tick,250);};
+  restPaint();setTimeout(tick,250);}
+function restPaint(){const b=$("restBox");if(!b)return;if(!st.restRun){b.innerHTML="";return;}
+  const left=Math.max(0,Math.ceil((st.restEnd-Date.now())/1000)),txt=left>0?`Rest <b>${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}</b><span class="muted"> · next set starts when you're in view</span>`:`<b>Rest over</b><span class="muted"> · step into view to start</span>`;
+  const k=left>0?"r"+left:"w";if(b.dataset.k===k&&b.firstChild)return;b.dataset.k=k;
+  b.innerHTML=`<div class="rt" role="timer">⏱ <span>${txt}</span><button class="btn" id="restStop">Stop timer</button></div>`;$("restStop").onclick=()=>{cancelRest();keepAwake(false);};}
 function bars(reps,X){if(!reps.length)return"";const w=Math.max(18,Math.min(40,420/reps.length)),h=90,top=180,bot=X.joint==="knee"?60:50;
   const y=a=>h*(top-a)/(top-bot);let s=`<svg width="${reps.length*(w+6)}" height="${h+18}" role="img" aria-label="Depth of each rep">`;
   reps.forEach((r,i)=>{const hh=Math.max(4,y(r.bottom)),col=r.kind==="partial"?"#fbbf24":(r.faults.length?"#f87171":"#34d399");
@@ -513,25 +535,25 @@ function bars(reps,X){if(!reps.length)return"";const w=Math.max(18,Math.min(40,4
   return s+`<line x1="0" x2="100%" y1="${h-y(X.down)}" y2="${h-y(X.down)}" stroke="#34d399" stroke-dasharray="4 4"/></svg>`;}
 function renderSummary(sum,saveLine){const X=EXERCISES[sum.exercise];const card=$("cardSum");
   const mistakes=st.snaps.map((s,i)=>({s,i})).filter(o=>o.s.kind!=="best"),best=st.snaps.find(s=>s.kind==="best");
-  if(X.kind==="hold"){card.innerHTML=`<h2>${sum.good_s>=st.targetHold?"Target hit! ":""}Plank done</h2><p>${saveLine}</p>
+  if(X.kind==="hold"){card.innerHTML=`<h2>${sum.good_s>=st.targetHold?"Target hit! ":""}Plank done</h2><p>${saveLine}</p><div id="restBox" class="rest"></div>
     <div class="stats"><div class="stat"><span>Held</span><b>${sum.hold_s}s</b></div><div class="stat"><span>Good form</span><b style="color:var(--good)">${sum.good_s}s</b></div>
     <div class="stat"><span>Form score</span><b>${sum.form_score??"–"}${sum.form_score!=null?"%":""}</b></div><div class="stat"><span>Target</span><b>${st.targetHold}s</b></div></div>
     ${mistakes.length?`<h3 style="margin:16px 0 0;font-size:16px">What to fix</h3><div class="shots">${mistakes.map(o=>`<figure><img src="${o.s.url}" alt="${o.s.meta.label}"><figcaption><b>${o.s.meta.label}</b> at ${o.s.meta.rep}s<br>${o.s.meta.tip}</figcaption></figure>`).join("")}</div>`:`<p style="color:var(--good);font-weight:700">Solid plank – no form issues detected.</p>`}
     <div class="row"><button class="btn primary" id="again">Next set <kbd>Space</kbd></button><a class="btn" href="report.html">All reports</a></div>`;
-    show("cardSum",true);$("again").onclick=()=>enterSetup();return;}
+    show("cardSum",true);$("again").onclick=()=>enterSetup();restPaint();return;}
   card.innerHTML=`<h2>${sum.good_reps>=sum.target?"Target hit! ":""}${SHORT[sum.exercise]} done</h2>
-   <p>${sum.seconds}s · ${saveLine}</p>
+   <p>${sum.seconds}s · ${saveLine}</p><div id="restBox" class="rest"></div>
    <div class="stats"><div class="stat"><span>Good reps</span><b style="color:var(--good)">${sum.good_reps}</b></div>
      <div class="stat"><span>Partial</span><b style="color:${sum.partial_reps?"var(--warn)":"inherit"}">${sum.partial_reps}</b></div>
-     <div class="stat"><span>Form score</span><b>${sum.form_score??"–"}${sum.form_score!=null?"%":""}</b></div>
+     ${sum.form_checked===false?`<div class="stat"><span>Target</span><b>${sum.target}</b></div>`:`<div class="stat"><span>Form score</span><b>${sum.form_score??"–"}${sum.form_score!=null?"%":""}</b></div>`}
      <div class="stat"><span>${X.kind==="cycle"?"Avg range":"Avg depth"}</span><b>${sum.avg_depth??"–"}${sum.avg_depth!=null?"%":""}</b></div></div>
    <div class="muted" style="font-size:13px">${X.kind==="cycle"?"Range of each rep":"Depth of each rep"} – taller = ${X.kind==="cycle"?"wider":"deeper"} · dashed line = target (${pct(X.down)}%)</div>${bars(sum.reps,X)}
    ${mistakes.length?`<h3 style="margin:16px 0 0;font-size:16px">What to fix</h3><div class="shots">${mistakes.map(o=>`<figure><img src="${o.s.url}" alt="${o.s.meta.label}"><figcaption><b>${o.s.meta.label}</b> · rep ${o.s.meta.rep}<br>${o.s.meta.tip}</figcaption></figure>`).join("")}</div>`
-     :(sum.good_reps?`<p style="color:var(--good);margin-top:14px;font-weight:700">Clean set – no form issues detected.</p>`:"")}
+     :(sum.form_checked===false?(X.kind==="cycle"?"":`<p class="muted" style="font-size:13px;margin-top:12px">Form tips are off – turn them on in ⚙ (beta).</p>`):sum.good_reps?`<p style="color:var(--good);margin-top:14px;font-weight:700">Clean set – no form issues detected.</p>`:"")}
    ${best?`<h3 style="margin:16px 0 0;font-size:16px">Your best rep</h3><div class="shots"><figure><img src="${best.url}" alt="Best rep"><figcaption>${best.meta.tip}</figcaption></figure></div>`:""}
    <div class="row"><button class="btn primary" id="again">Next set <kbd>Space</kbd></button><a class="btn" href="report.html">All reports</a>
      ${st.rec.length?`<a class="muted" id="dlrec" href="#" style="font-size:13px">Count looks wrong? Download this set's recording</a>`:""}</div>`;
-  show("cardSum",true);$("again").onclick=()=>enterSetup();
+  show("cardSum",true);$("again").onclick=()=>enterSetup();restPaint();
   const dl=$("dlrec");if(dl)dl.onclick=e=>{e.preventDefault();const b=new Blob([JSON.stringify({build:BUILD,exercise:sum.exercise,aspect:W/H,summary:{good:sum.good_reps,partial:sum.partial_reps},frames:st.rec})],{type:"application/json"});
     const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`countout-recording-${sum.exercise}.json`;a.click();};}
 
@@ -553,7 +575,7 @@ function onFrame(L,t,Wd=null){ window.__lastL=L||window.__lastL;
   if(!L){ if(st.state==="active"&&E.reps+E.partials===0&&!(E.goodMs>0)&&Date.now()-st.setStart>30000){st.state="idle";syncControls();cue("No one seen – tap Start when you're ready","warn",3000);keepAwake(false);return;}
     if(st.state==="active"){st.missingSince??=t; if(t-st.missingSince>6000&&E.reps+E.partials>0)finish("left frame");
       if(performance.now()>st.cueUntil)cue("Step back into view","warn",600);} setMeter(null); return; }
-  st.missingSince=null;
+  st.missingSince=null;st.seenAt=Date.now();
   const faulting=Object.keys(E.faultSince||{}).length>0;
   if(st.state==="idle"&&(!REPLAY||Q.get("demo"))){st.demo??=new CycleEngine("handraise",{aspect:W/H,on:(k,d)=>{if(k!=="rep")return;const n=st.demo.reps;$("demoN").textContent=n;
       const c=$("demoC");c.classList.add("on");c.classList.remove("bump");void c.offsetWidth;c.classList.add("bump");flash(false);
@@ -778,12 +800,12 @@ const tog=(id,k)=>{const f=()=>{st[k]=!st[k];store.set(k==="auto"?"autostart2":k
 const portraitPhone=matchMedia("(max-width:700px) and (min-height:501px)");
 function placeGo(){const g=$("go");if(portraitPhone.matches){if(g.parentElement.id!=="footBar")$("footBar").appendChild(g);}else if(g.parentElement.id==="footBar")$("settings").before(g);}
 placeGo();portraitPhone.addEventListener?.("change",placeGo);
-tog("tVoice","voice");
+tog("tVoice","voice");tog("tForm","form");$("restSel").onchange=e=>{st.rest=+e.target.value;store.set("rest",st.rest);if(!st.rest)cancelRest();};
 const EXLIST=[["squat","🏋️","Squats","legs"],["pushup","💪","Push-ups","chest & arms"],["lunge","🦵","Lunges","legs"],["jumpingjack","⭐","Jumping jacks","cardio · beta"],["plank","⏱️","Plank","core · beta"]];
 function renderTiles(){for(const id of ["tilesIdle","tilesSheet"]){const el=$(id);if(!el)continue;
   el.innerHTML=EXLIST.map(([k,ic,n,sub])=>`<button class="tile" data-tile="${k}" aria-pressed="${k===st.ex}"><span class="ic">${ic}</span><b>${n}</b><small>${sub}</small></button>`).join("");}
   $("exBtnT").textContent=SHORT[st.ex];}
-function backToWelcome(){st.state="idle";["cardSum","cardSetup","exSheet"].forEach(c=>show(c,false));newEngine();syncControls();}
+function backToWelcome(){if(st.restRun){cancelRest();keepAwake(false);}st.state="idle";["cardSum","cardSetup","exSheet"].forEach(c=>show(c,false));newEngine();syncControls();}
 function pickEx(k){st.ex=k;store.set("ex",k);syncControls();setCount();renderTiles();show("exSheet",false);if(st.state==="summary")backToWelcome();else newEngine();}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-tile]");if(t){pickEx(t.dataset.tile);}});
 renderTiles();$("buildNo").textContent=BUILD;

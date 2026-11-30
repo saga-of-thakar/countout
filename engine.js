@@ -167,6 +167,7 @@ export class RepEngine {
   constructor(exId, opts = {}) {
     this.ex = EXERCISES[exId]; this.exId = exId;
     this.aspect = opts.aspect || 4 / 3; this.debounceMs = opts.debounceMs ?? 200; this.tau = opts.tau ?? 50;
+    this.form = opts.form ?? true;   // false = no form-fault checks (depth/partials still judged)
     this.on = opts.on || (() => {});
     this.reset();
   }
@@ -227,7 +228,7 @@ export class RepEngine {
       if (v < this.min - 0.5) { this.min = v; this.bottomT = t; this.on("bottom", { t, angle: v, m, L, Wd }); }
       if (v < E.down && this.phase === "down") { this.phase = "bottom"; this.on("depth", { t }); }
       // form faults: only while a rep is in progress, time-debounced
-      for (const f of E.faults) {
+      for (const f of (this.form ? E.faults : [])) {
         const inZone = !f.inLowerHalf || v < (E.up + E.down) / 2;
         const val = m[f.metric];
         if (inZone && val != null && f.bad(m)) {
