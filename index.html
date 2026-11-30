@@ -335,16 +335,16 @@ body.intro #idleStrip,body.intro #go,body.intro #footBar{display:none!important}
 /* the tracker library is imported inside downloadPose(), so a slow CDN never blocks the app, camera or status line */
 const MP_BUNDLE="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 let FilesetResolver=null,PoseLandmarker=null;
-import {RepEngine,CycleEngine,HoldEngine,EXERCISES,measure} from "./engine.js?v=2026.11.30-38";
-import {saveSession,saveSnapshot,saveRecording,pruneRecordings,exportAll,listSessions} from "./store.js?v=2026.11.30-38";
+import {RepEngine,CycleEngine,HoldEngine,EXERCISES,measure} from "./engine.js?v=2026.11.30-39";
+import {saveSession,saveSnapshot,saveRecording,pruneRecordings,exportAll,listSessions} from "./store.js?v=2026.11.30-39";
 
 const $=id=>document.getElementById(id);
 const IDS=[11,12,13,14,15,16,23,24,25,26,27,28];
-const BUILD="2026.11.30-38";
+const BUILD="2026.11.30-39";
 const pct=a=>Math.max(0,Math.min(100,Math.round((180-a)/0.9)));   // depth score: 100% = hips at knee level / shoulders at half height
 const Q=new URLSearchParams(location.search), REPLAY=Q.get("replay"), VIDEO=Q.get("video"), SPEED=+(Q.get("speed")||1);
 const store={get(k,d){try{const v=localStorage.getItem("fc."+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("fc."+k,JSON.stringify(v))}catch{}}};
-const st={targetHold:store.get("targetHold",30),facing:"user",ex:store.get("ex","squat"),target:store.get("target",10),voice:store.get("voice",true),form:store.get("form",false),rest:store.get("rest",60),restAuto:store.get("restAuto",false),auto:store.get("autostart2",false),
+const st={targetHold:store.get("targetHold",30),facing:"user",ex:store.get("ex","squat"),target:store.get("target",10),voice:store.get("voice",true),form:store.get("form",false),rest:store.get("rest",60),restAuto:store.get("restAuto",false),exPicked:store.get("exPicked",false),auto:store.get("autostart2",false),
   mode:"–",state:"idle",engine:null,setStart:0,readySince:null,cueUntil:0,missingSince:null,snaps:[],best:null,rec:[],lastSaved:null,fps:0,finishing:false};
 const v=$("v"),c=$("c"),ctx=c.getContext("2d");
 let pl=null,W=640,H=480;
@@ -495,8 +495,8 @@ function enterSetup(trial=false){if(st.finishing)return;st.trial=trial;st.setupO
   $("ck2t").textContent=(CHECK2[st.ex]||[null,"Body visible"])[1]+(st.mode==="CPU-2D"&&st.ex==="squat"?" – side-on needed in basic mode":"");
   $("ck3t").textContent=E.readyText;
   $("cardSetup").classList.toggle("trial",trial);
-  if(trial){$("setupT").textContent="Now step back and do 3 squats";$("setupS").textContent="Walk back until your whole body, feet included, is in view. It starts by itself.";
-    $("setupHint").textContent="Starts when you're in view";$("setupCount").textContent="…";say("Now step back, and do 3 squats.",{force:true});trialWait();syncControls();return;}
+  if(trial){$("setupT").textContent="Now step back and do 3 squats";$("setupS").textContent=(matchMedia("(pointer:coarse)").matches?"Prop your phone up, then step":"Walk")+" back until your whole body, feet included, is in view. It starts by itself.";
+    $("setupHint").textContent="Starts when you're in view";$("setupCount").textContent="…";say(matchMedia("(pointer:coarse)").matches?"Now prop your phone up, step back, and do 3 squats.":"Now step back, and do 3 squats.",{force:true});trialWait();syncControls();return;}
   $("setupHint").textContent="Starting in";
   say({squat:"Get into position. Stand tall.",pushup:"Get into a high plank.",lunge:"Get into position. Stand tall.",jumpingjack:"Face the camera, arms by your sides.",plank:"Get into a plank."}[st.ex],{force:true});
   // the tap on Start is the trigger: count down, then go
@@ -508,7 +508,7 @@ function enterSetup(trial=false){if(st.finishing)return;st.trial=trial;st.setupO
 function trialWait(){const run=st.cdRun=Symbol(),t0=performance.now();let since=null;
   const tick=()=>{if(st.state!=="setup"||st.cdRun!==run)return;const now=performance.now();
     if(st.setupOk){since??=now;if(now-since>=1000)return countIn(run);}else since=null;
-    if(now-t0>40000){st.state="idle";st.trial=false;show("cardSetup",false);syncControls();keepAwake(false);cue("Tap Start when you're ready","warn",3000);return;}
+    if(now-t0>60000){st.state="idle";st.trial=false;show("cardSetup",false);syncControls();keepAwake(false);cue("Tap Start when you're ready","warn",3000);return;}
     setTimeout(tick,150);};tick();}
 function countIn(run){let k=3;const cd=$("countdown");show("cardSetup",false);
   const step=()=>{if(st.state!=="setup"||st.cdRun!==run){show("countdown",false);return;}
@@ -855,7 +855,7 @@ function primary(){ if(st.finishing)return; if(!window.FC.ready&&!REPLAY){st.sta
   else if(st.state==="active")finish("manual");}
 $("go").onclick=()=>{if(st.state==="setup"){st.state="idle";show("cardSetup",false);syncControls();}else primary();};
 
-document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{st.exPicked=true;st.ex=b.dataset.ex;store.set("ex",st.ex);syncControls();setCount();renderTiles();if(st.state==="summary")backToWelcome();else newEngine();});
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{st.exPicked=true;store.set("exPicked",true);st.ex=b.dataset.ex;store.set("ex",st.ex);syncControls();setCount();renderTiles();if(st.state==="summary")backToWelcome();else newEngine();});
 $("tminus").onclick=()=>{if(KIND()==="hold"){st.targetHold=Math.max(10,st.targetHold-5);store.set("targetHold",st.targetHold);}else{st.target=Math.max(1,st.target-1);store.set("target",st.target);}syncControls();};
 $("tplus").onclick=()=>{if(KIND()==="hold"){st.targetHold=Math.min(300,st.targetHold+5);store.set("targetHold",st.targetHold);}else{st.target=Math.min(100,st.target+1);store.set("target",st.target);}syncControls();};
 const tog=(id,k)=>{const f=()=>{st[k]=!st[k];store.set(k==="auto"?"autostart2":k,st[k]);syncControls();$(id).lastChild.textContent=st[k]?"On":"Off";if(k==="voice"&&!st.voice)speechSynthesis?.cancel();};$(id).onclick=f;$(id).onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();f();}};};
@@ -868,7 +868,7 @@ function renderTiles(){for(const id of ["tilesIdle","tilesSheet"]){const el=$(id
   el.innerHTML=EXLIST.map(([k,ic,n,sub])=>`<button class="tile" data-tile="${k}" aria-pressed="${k===st.ex}"><span class="ic">${ic}</span><b>${n}</b><small>${sub}</small></button>`).join("");}
   $("exBtnT").textContent=SHORT[st.ex];}
 function backToWelcome(){st.trial=false;if(st.restRun){cancelRest();keepAwake(false);}st.state="idle";["cardSum","cardSetup","exSheet"].forEach(c=>show(c,false));newEngine();syncControls();}
-function pickEx(k){st.exPicked=true;st.ex=k;store.set("ex",k);syncControls();setCount();renderTiles();show("exSheet",false);if(st.state==="summary")backToWelcome();else newEngine();}
+function pickEx(k){st.exPicked=true;store.set("exPicked",true);st.ex=k;store.set("ex",k);syncControls();setCount();renderTiles();show("exSheet",false);if(st.state==="summary")backToWelcome();else newEngine();}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-tile]");if(t){pickEx(t.dataset.tile);}});
 renderTiles();$("buildNo").textContent=BUILD;
 $("exBtn").onclick=e=>{e.stopPropagation();if(st.state==="active")return;if(st.state==="setup"){st.state="idle";show("cardSetup",false);syncControls();}renderTiles();
@@ -890,7 +890,7 @@ document.addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest("i
 if(Q.get("voice")==="0")st.voice=false;
 if(["squat","pushup","lunge","jumpingjack","plank"].includes(Q.get("ex")))st.ex=Q.get("ex");
 if(Q.get("auto")==="0")st.auto=false;
-window.FC={st,EXERCISES,get engine(){return st.engine},get frames(){return fp.n},primary,finish,ready:false};
+window.FC={st,EXERCISES,warmupOn:()=>warmupOn(),trialDue:()=>trialDue(),get engine(){return st.engine},get frames(){return fp.n},primary,finish,ready:false};
 syncControls();
 if(REPLAY){ runReplay().catch(e=>{$("loadT").textContent="Replay failed";$("loadS").textContent=e.message;}); if(st.auto)enterSetup(); else{st.state="idle";newEngine();syncControls();}}
 else{syncControls();}
