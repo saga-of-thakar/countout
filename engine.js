@@ -63,7 +63,7 @@ export const EXERCISES = {
     ],
   },
   handraise: {   // onboarding demo – upper body only, never saved
-    name: "Hand raises", kind: "cycle", up: 160, down: 100, shallow: 175, arms: true, legs: false, demo: true, openAt: 0.15, closeAt: -0.2,
+    name: "Hand raises", kind: "cycle", up: 160, down: 100, shallow: 175, arms: true, legs: false, demo: true, openAt: 0.15, closeAt: -0.2, countAt: 0.35, rearmAt: 0.1,
     setup: "", readyText: "", partial: { label: "", tip: "", target: "" }, faults: [],
   },
 };
@@ -150,6 +150,8 @@ export function measure(L, aspect = 4 / 3, Wd = null) {
   if (okv(0, 0.5)) { const face = okv(11) && okv(12) ? Math.abs(P(11).x - P(12).x) * k * 0.6 : 0.12;
     const hw = [15, 16].filter(i => okv(i, 0.3)).map(i => (P(0).y - P(i).y) / Math.max(face, 0.05));
     m.handOverHead = hw.length ? Math.max(...hw) : null; }
+  // highest wrist in view (image y): tells whether a hand that then vanishes left through the top or the bottom
+  const wy = [15, 16].filter(i => okv(i, 0.3)).map(i => P(i).y); m.wristTopY = wy.length ? Math.min(...wy) : null;
   // feet apart relative to hip width (front view)
   m.feetSpread = okv(23) && okv(24) && okv(27) && okv(28) && Math.abs(P(23).x - P(24).x) > 0.01 ? Math.abs(P(27).x - P(28).x) / Math.abs(P(23).x - P(24).x) : null;
   m.upperBody = (parts.shoulders || okv(0, 0.5)) && (okv(15, 0.3) || okv(16, 0.3));
@@ -270,6 +272,7 @@ export class CycleEngine {
   // openness 0..1+ → depth-style angle so the UI meter and depth % work unchanged (100 % = fully open)
   step(L, t, Wd = null) {
     const m = measure(L, this.aspect, Wd); this.lastM = m; m.ready = this.readyCheck(m);
+    if (this.ex.demo) return this.stepDemo(m, t);
     const E = this.ex, headOrShoulders = m.cut && (!m.cut.includes("shoulders") || !m.cut.includes("head"));
     // demo (arms only): a hand that leaves the frame while head/shoulders are visible counts as "hand down"
     const handGone = !E.legs && m.armUp == null && m.handOverHead == null && headOrShoulders;
@@ -302,6 +305,30 @@ export class CycleEngine {
       }
     }
     return m;
+  }
+  // Hand-raise warm-up: a raise counts the moment the hand goes up (instant feedback), then any clear lowering re-arms it.
+  // No time limit. A hand that leaves through the top edge is still up; one that leaves through the bottom is down.
+  stepDemo(m, t) {
+    const E = this.ex, seen = m.armUp != null || m.handOverHead != null;
+    const headOrShoulders = m.cut && (!m.cut.includes("shoulders") || !m.cut.includes("head"));
+    let arms;
+    if (seen && m.upperBody) {
+      arms = m.armUp;
+      if (m.handOverHead != null) arms = Math.max(arms ?? -1, m.handOverHead > 0.5 ? 0.5 : m.handOverHead < -1.5 ? -0.5 : (arms ?? -0.5));
+      arms ??= -0.5; if (m.wristTopY != null) this.lastWristY = m.wristTopY;
+    } else if (headOrShoulders) {
+      const y = this.lastWristY;
+      arms = y == null || y > 0.6 ? -1 : y < 0.3 ? Math.max(this.ema ?? 0.5, 0.5) : (this.ema ?? -1);
+    } else { m.missing = true; m.phase = this.phase; return m; }
+    const dt = this.lastT == null ? 33 : Math.max(1, t - this.lastT); this.lastT = t;
+    this.ema = this.ema == null ? arms : this.ema + (1 - Math.exp(-dt / 60)) * (arms - this.ema);
+    m.angle = 180 - 90 * Math.min(1.1, Math.max(0, Math.min(1.2, (this.ema - E.closeAt) / (0.5 - E.closeAt))));
+    if (this.phase === "up" && this.ema > E.countAt) {
+      this.reps++; this.phase = "down"; this.lastActivity = t;
+      const ev = { kind: "rep", n: this.reps, attempt: this.reps, bottom: Math.round(m.angle), faults: [], tempo: { down: null, up: null }, t };
+      this.events.push(ev); this.on("start", { t }); this.on("rep", ev);
+    } else if (this.phase === "down" && this.ema < E.rearmAt) this.phase = "up";
+    m.phase = this.phase; return m;
   }
 }
 
