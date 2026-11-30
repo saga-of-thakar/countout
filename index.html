@@ -237,7 +237,7 @@ html,body,.bar,#stage{-webkit-user-select:none;user-select:none;-webkit-touch-ca
 #demoBig b.pop{animation:bigpop .45s ease-out}
 #demoBig small{display:block;font-size:min(3vh,4vw);font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#fff}
 @keyframes bigpop{0%{transform:scale(.6)}45%{transform:scale(1.25)}100%{transform:scale(1)}}
-body.intro #idleStrip{display:none}
+body.intro #idleStrip,body.intro #go,body.intro #footBar{display:none!important}
 #cardIntro{text-align:center;max-width:min(520px,92vw)}
 #cardIntro h2{font-size:30px;line-height:1.15}
 #cardIntro p{font-size:16px;margin:10px 0 0}
@@ -333,12 +333,12 @@ body.intro #idleStrip{display:none}
 /* the tracker library is imported inside downloadPose(), so a slow CDN never blocks the app, camera or status line */
 const MP_BUNDLE="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 let FilesetResolver=null,PoseLandmarker=null;
-import {RepEngine,CycleEngine,HoldEngine,EXERCISES,measure} from "./engine.js?v=2026.11.30-33";
-import {saveSession,saveSnapshot,saveRecording,exportAll} from "./store.js?v=2026.11.30-33";
+import {RepEngine,CycleEngine,HoldEngine,EXERCISES,measure} from "./engine.js?v=2026.11.30-34";
+import {saveSession,saveSnapshot,saveRecording,exportAll} from "./store.js?v=2026.11.30-34";
 
 const $=id=>document.getElementById(id);
 const IDS=[11,12,13,14,15,16,23,24,25,26,27,28];
-const BUILD="2026.11.30-33";
+const BUILD="2026.11.30-34";
 const pct=a=>Math.max(0,Math.min(100,Math.round((180-a)/0.9)));   // depth score: 100% = hips at knee level / shoulders at half height
 const Q=new URLSearchParams(location.search), REPLAY=Q.get("replay"), VIDEO=Q.get("video"), SPEED=+(Q.get("speed")||1);
 const store={get(k,d){try{const v=localStorage.getItem("fc."+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("fc."+k,JSON.stringify(v))}catch{}}};
