@@ -270,6 +270,7 @@ html,body,.bar,#stage{-webkit-user-select:none;user-select:none;-webkit-touch-ca
 
     <div class="srow"><span>Form tips <sup class="beta">beta</sup><br><small class="muted">squats, push-ups, lunges</small></span><div class="tog" id="tForm" role="switch" aria-checked="false" tabindex="0"><span class="dot"></span>Off</div></div>
     <div class="srow"><span>Rest between sets</span><select id="restSel" aria-label="Rest timer"><option value="0">Off</option><option value="30">30 s</option><option value="45">45 s</option><option value="60">60 s</option><option value="90">90 s</option><option value="120">2 min</option></select></div>
+    <div class="srow"><span>After rest, start the next set by itself<br><small class="muted">when your whole body is in view</small></span><div class="tog" id="tRestAuto" role="switch" aria-checked="false" tabindex="0"><span class="dot"></span>Off</div></div>
     <div class="srow" id="flipRow"><span>Camera</span><button class="btn" id="flip">Switch camera</button></div>
     <div class="srow"><a href="report.html">My sets &amp; history →</a><button class="btn" id="dlAll">Download my history</button></div>
     <p class="muted" style="font-size:12px;margin:8px 0 0">Version <span id="buildNo"></span> · camera <span id="camRes">–</span><span id="bootTl"></span>. History is kept only in this browser on this device. Clearing site data or switching browser/device starts fresh – download a copy to keep it.</p>
@@ -321,7 +322,7 @@ const BUILD="2026.11.30-30";
 const pct=a=>Math.max(0,Math.min(100,Math.round((180-a)/0.9)));   // depth score: 100% = hips at knee level / shoulders at half height
 const Q=new URLSearchParams(location.search), REPLAY=Q.get("replay"), VIDEO=Q.get("video"), SPEED=+(Q.get("speed")||1);
 const store={get(k,d){try{const v=localStorage.getItem("fc."+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("fc."+k,JSON.stringify(v))}catch{}}};
-const st={targetHold:store.get("targetHold",30),facing:"user",ex:store.get("ex","squat"),target:store.get("target",10),voice:store.get("voice",true),form:store.get("form",false),rest:store.get("rest",60),auto:store.get("autostart2",false),
+const st={targetHold:store.get("targetHold",30),facing:"user",ex:store.get("ex","squat"),target:store.get("target",10),voice:store.get("voice",true),form:store.get("form",false),rest:store.get("rest",60),restAuto:store.get("restAuto",false),auto:store.get("autostart2",false),
   mode:"–",state:"idle",engine:null,setStart:0,readySince:null,cueUntil:0,missingSince:null,snaps:[],best:null,rec:[],lastSaved:null,fps:0,finishing:false};
 const v=$("v"),c=$("c"),ctx=c.getContext("2d");
 let pl=null,W=640,H=480;
@@ -368,7 +369,7 @@ function setCount(){const E=st.engine,g=E?E.reps:0,p=E?E.partials:0;
 function syncControls(){document.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ex===st.ex));
   $("exBtnT").textContent=SHORT[st.ex];
   $("tval").textContent=KIND()==="hold"?st.targetHold+" s":st.target+" reps";$("tVoice").setAttribute("aria-checked",st.voice);$("tVoice").lastChild.textContent=st.voice?"On":"Off";
-  $("tForm").setAttribute("aria-checked",st.form);$("tForm").lastChild.textContent=st.form?"On":"Off";$("restSel").value=String(st.rest);
+  $("tForm").setAttribute("aria-checked",st.form);$("tForm").lastChild.textContent=st.form?"On":"Off";$("restSel").value=String(st.rest);$("tRestAuto").setAttribute("aria-checked",st.restAuto);$("tRestAuto").lastChild.textContent=st.restAuto?"On":"Off";
   const busy=["setup","active"].includes(st.state);
   document.querySelectorAll(".seg button,#tminus,#tplus").forEach(b=>b.disabled=busy);$("exBtn").disabled=st.state==="active";
   const g=$("go"); g.disabled=["loading","error"].includes(st.state);
@@ -514,18 +515,19 @@ async function finish(reason="manual"){
 /* ---------- rest timer between sets ---------- */
 function restSecs(){if((REPLAY||VIDEO)&&!Q.get("rest"))return 0;return Q.get("rest")?+Q.get("rest"):st.rest;}
 function cancelRest(){st.restRun=null;st.restEnd=0;const b=$("restBox");if(b)b.innerHTML="";}
-function startRest(){const secs=restSecs();if(!secs||st.state!=="summary")return;const run=st.restRun=Symbol();st.restEnd=Date.now()+secs*1000;st.restSaid=null;st.restWaitSince=null;
+function startRest(){const secs=restSecs();if(!secs||st.state!=="summary")return;const run=st.restRun=Symbol();st.inPosAt=0;st.restEnd=Date.now()+secs*1000;st.restSaid=null;st.restWaitSince=null;
   const tick=()=>{if(st.restRun!==run)return;if(st.state!=="summary"){cancelRest();return;}
     const left=Math.ceil((st.restEnd-Date.now())/1000);
     if(left===10&&st.restSaid!==10){st.restSaid=10;say("10 seconds.",{key:"rest10"});}
     if(left<=0){st.restWaitSince??=Date.now();
-      if(st.seenAt&&Date.now()-st.seenAt<800){st.restRun=null;say("Rest over. Next set.",{force:true});enterSetup();return;}
+      if(!st.restAuto){st.restRun=null;keepAwake(false);say("Rest over. Tap Next set when you're ready.",{key:"rest0",force:true});const b=$("restBox");if(b)b.innerHTML=`<div class="rt" role="timer">⏱ <span><b>Rest over</b><span class="muted"> · tap Next set when you're ready</span></span></div>`;return;}
+      if(st.inPosAt&&Date.now()-st.inPosAt<800){st.restRun=null;say("Rest over. Next set.",{force:true});enterSetup();return;}
       if(Date.now()-st.restWaitSince>120000){st.restRun=null;keepAwake(false);const b=$("restBox");if(b)b.innerHTML=`<div class="rt"><b>Rest over</b></div>`;return;}
       if(st.restSaid!==0){st.restSaid=0;say("Rest over. Step into view for the next set.",{key:"rest0",force:true});}}
     restPaint();setTimeout(tick,250);};
   restPaint();setTimeout(tick,250);}
 function restPaint(){const b=$("restBox");if(!b)return;if(!st.restRun){b.innerHTML="";return;}
-  const left=Math.max(0,Math.ceil((st.restEnd-Date.now())/1000)),txt=left>0?`Rest <b>${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}</b><span class="muted"> · next set starts when you're in view</span>`:`<b>Rest over</b><span class="muted"> · step into view to start</span>`;
+  const left=Math.max(0,Math.ceil((st.restEnd-Date.now())/1000)),txt=left>0?`Rest <b>${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}</b><span class="muted">${st.restAuto?" · next set starts when you're in view":""}</span>`:`<b>Rest over</b><span class="muted"> · step into view to start</span>`;
   const k=left>0?"r"+left:"w";if(b.dataset.k===k&&b.firstChild)return;b.dataset.k=k;
   b.innerHTML=`<div class="rt" role="timer">⏱ <span>${txt}</span><button class="btn" id="restStop">Stop timer</button></div>`;$("restStop").onclick=()=>{cancelRest();keepAwake(false);};}
 function bars(reps,X){if(!reps.length)return"";const w=Math.max(18,Math.min(40,420/reps.length)),h=90,top=180,bot=X.joint==="knee"?60:50;
@@ -575,7 +577,8 @@ function onFrame(L,t,Wd=null){ window.__lastL=L||window.__lastL;
   if(!L){ if(st.state==="active"&&E.reps+E.partials===0&&!(E.goodMs>0)&&Date.now()-st.setStart>30000){st.state="idle";syncControls();cue("No one seen – tap Start when you're ready","warn",3000);keepAwake(false);return;}
     if(st.state==="active"){st.missingSince??=t; if(t-st.missingSince>6000&&E.reps+E.partials>0)finish("left frame");
       if(performance.now()>st.cueUntil)cue("Step back into view","warn",600);} setMeter(null); return; }
-  st.missingSince=null;st.seenAt=Date.now();
+  st.missingSince=null;
+  if(st.restRun&&st.state==="summary"){const mm=measure(L,W/H,Wd);if(EXERCISES[st.ex].floor?mm.floorBody:mm.fullBody)st.inPosAt=Date.now();}
   const faulting=Object.keys(E.faultSince||{}).length>0;
   if(st.state==="idle"&&(!REPLAY||Q.get("demo"))){st.demo??=new CycleEngine("handraise",{aspect:W/H,on:(k,d)=>{if(k!=="rep")return;const n=st.demo.reps;$("demoN").textContent=n;
       const c=$("demoC");c.classList.add("on");c.classList.remove("bump");void c.offsetWidth;c.classList.add("bump");flash(false);
@@ -800,7 +803,7 @@ const tog=(id,k)=>{const f=()=>{st[k]=!st[k];store.set(k==="auto"?"autostart2":k
 const portraitPhone=matchMedia("(max-width:700px) and (min-height:501px)");
 function placeGo(){const g=$("go");if(portraitPhone.matches){if(g.parentElement.id!=="footBar")$("footBar").appendChild(g);}else if(g.parentElement.id==="footBar")$("settings").before(g);}
 placeGo();portraitPhone.addEventListener?.("change",placeGo);
-tog("tVoice","voice");tog("tForm","form");$("restSel").onchange=e=>{st.rest=+e.target.value;store.set("rest",st.rest);if(!st.rest)cancelRest();};
+tog("tVoice","voice");tog("tForm","form");tog("tRestAuto","restAuto");$("restSel").onchange=e=>{st.rest=+e.target.value;store.set("rest",st.rest);if(!st.rest)cancelRest();};
 const EXLIST=[["squat","🏋️","Squats","legs"],["pushup","💪","Push-ups","chest & arms"],["lunge","🦵","Lunges","legs"],["jumpingjack","⭐","Jumping jacks","cardio · beta"],["plank","⏱️","Plank","core · beta"]];
 function renderTiles(){for(const id of ["tilesIdle","tilesSheet"]){const el=$(id);if(!el)continue;
   el.innerHTML=EXLIST.map(([k,ic,n,sub])=>`<button class="tile" data-tile="${k}" aria-pressed="${k===st.ex}"><span class="ic">${ic}</span><b>${n}</b><small>${sub}</small></button>`).join("");}
