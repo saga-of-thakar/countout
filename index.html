@@ -334,12 +334,12 @@ body.intro #idleStrip,body.intro #go,body.intro #footBar{display:none!important}
 /* the tracker library is imported inside downloadPose(), so a slow CDN never blocks the app, camera or status line */
 const MP_BUNDLE="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 let FilesetResolver=null,PoseLandmarker=null;
-import {RepEngine,CycleEngine,HoldEngine,EXERCISES,measure} from "./engine.js?v=2026.11.30-35";
-import {saveSession,saveSnapshot,saveRecording,exportAll,listSessions} from "./store.js?v=2026.11.30-35";
+import {RepEngine,CycleEngine,HoldEngine,EXERCISES,measure} from "./engine.js?v=2026.11.30-36";
+import {saveSession,saveSnapshot,saveRecording,pruneRecordings,exportAll,listSessions} from "./store.js?v=2026.11.30-36";
 
 const $=id=>document.getElementById(id);
 const IDS=[11,12,13,14,15,16,23,24,25,26,27,28];
-const BUILD="2026.11.30-35";
+const BUILD="2026.11.30-36";
 const pct=a=>Math.max(0,Math.min(100,Math.round((180-a)/0.9)));   // depth score: 100% = hips at knee level / shoulders at half height
 const Q=new URLSearchParams(location.search), REPLAY=Q.get("replay"), VIDEO=Q.get("video"), SPEED=+(Q.get("speed")||1);
 const store={get(k,d){try{const v=localStorage.getItem("fc."+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("fc."+k,JSON.stringify(v))}catch{}}};
@@ -392,7 +392,7 @@ function syncControls(){document.querySelectorAll(".seg button").forEach(b=>b.se
   $("exBtnT").textContent=SHORT[st.ex];
   $("tval").textContent=KIND()==="hold"?st.targetHold+" s":st.target+" reps";$("tVoice").setAttribute("aria-checked",st.voice);$("tVoice").lastChild.textContent=st.voice?"On":"Off";
   $("tForm").setAttribute("aria-checked",st.form);$("tForm").lastChild.textContent=st.form?"On":"Off";$("restSel").value=String(st.rest);$("tRestAuto").setAttribute("aria-checked",st.restAuto);$("tRestAuto").lastChild.textContent=st.restAuto?"On":"Off";
-  const busy=["setup","active"].includes(st.state);
+  const busy=["setup","active"].includes(st.state);$("flipTop").disabled=$("flip").disabled=st.state==="active";
   document.querySelectorAll(".seg button,#tminus,#tplus").forEach(b=>b.disabled=busy);$("exBtn").disabled=st.state==="active";
   const g=$("go"); g.disabled=["loading","error"].includes(st.state);
   if(st.state==="active"){g.textContent="Finish set";g.className="btn stop";}
@@ -486,7 +486,7 @@ function newEngine(){
   bestInfo=null;st.snaps=[];st.rec=[];setCount();setMeter(null);}
 
 /* ---------- state machine ---------- */
-function enterSetup(trial=false){st.trial=trial;cancelRest();keepAwake(true);show("cardIdle",false);show("exSheet",false);show("nothingDl",false);$("go").classList.remove("pulse");$("exBtn").classList.remove("pulse");st.state="setup";st.readySince=null;st.armed=true;newEngine();show("cardSum",false);show("cardSetup",true);
+function enterSetup(trial=false){if(st.finishing)return;st.trial=trial;cancelRest();keepAwake(true);show("cardIdle",false);show("exSheet",false);show("nothingDl",false);$("go").classList.remove("pulse");$("exBtn").classList.remove("pulse");st.state="setup";st.readySince=null;st.armed=true;newEngine();show("cardSum",false);show("cardSetup",true);
   const E=EXERCISES[st.ex];$("setupT").textContent=E.name+(E.beta?" (beta)":"");
   const floor=st.ex==="pushup"||st.ex==="plank";
   const phone=matchMedia("(pointer:coarse)").matches;
@@ -519,8 +519,8 @@ async function keepAwake(on){try{if(on&&!wakeLock&&navigator.wakeLock){wakeLock=
   if(!on&&wakeLock){await wakeLock.release();wakeLock=null;}}catch{}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&(["setup","countdown","active"].includes(st.state)||st.restRun))keepAwake(true);});
 function goActive(){keepAwake(true);show("countdown",false);["cardIdle","exSheet","cardSum","cardSetup"].forEach(c=>show(c,false));st.state="active";st.setStart=Date.now();st.missingSince=null;st.activeT0=null;newEngine();say("Go!",{force:true});cue("Go!","good",900);syncControls();}
-async function finish(reason="manual"){
-  if(st.state!=="active"||st.finishing)return;
+async function finish(reason="manual"){if(st.state!=="active"||st.finishing)return;try{await finishSet(reason);}finally{st.finishing=false;}}
+async function finishSet(reason){
   const E=st.engine, X=EXERCISES[st.ex], secs=Math.round((Date.now()-st.setStart)/1000);
   if(E.reps+E.partials===0&&!(E.goodMs>0)){st.state="idle";keepAwake(false);syncControls();cue("No reps counted – nothing saved","warn",2500);window.FC.lastSummary=null;
     const rec=st.rec.slice(),ex=st.ex;if(rec.length){const n=$("nothingDl");show("nothingDl",true);n.onclick=e=>{e.preventDefault();const a=document.createElement("a");
@@ -533,7 +533,7 @@ async function finish(reason="manual"){
   const reps=E.events.map(e=>({kind:e.kind,n:e.n||null,attempt:e.attempt,depth:pct(e.bottom),bottom:e.bottom,faults:e.faults,tempo:e.tempo}));
   const clean=reps.filter(r=>r.kind==="rep"&&!r.faults.length).length, total=E.reps+E.partials;
   const checked=X.kind==="hold"||(X.kind!=="cycle"&&E.form!==false);
-  const sum={v:2,exercise:st.ex,started:new Date(st.setStart).toISOString(),seconds:secs,target:repTarget(),good_reps:E.reps,partial_reps:E.partials,
+  const sum={v:2,exercise:st.ex,started:new Date(st.setStart).toISOString(),seconds:secs,target:X.kind==="hold"?st.targetHold:repTarget(),good_reps:E.reps,partial_reps:E.partials,
     build:BUILD,...(hold||{}),form_checked:checked,clean_reps:checked?clean:null,form_score:!checked?null:hold?(hold.hold_s?Math.round(100*hold.good_s/hold.hold_s):null):total?Math.round(100*clean/total):null,avg_bottom:E.reps?Math.round(reps.filter(r=>r.kind==="rep").reduce((a,r)=>a+r.bottom,0)/E.reps):null,
     avg_depth:E.reps?Math.round(reps.filter(r=>r.kind==="rep").reduce((a,r)=>a+r.depth,0)/E.reps):null,depth_target:pct(X.down),
     end_reason:reason,mode:st.mode,fps:st.fps,browser:(navigator.userAgent.match(/(Firefox|Edg|Chrome|Safari)\/[\d.]+/)||[''])[0],thresholds:{up:X.up,down:X.down,shallow:X.shallow},reps,
@@ -543,7 +543,8 @@ async function finish(reason="manual"){
   if((REPLAY||VIDEO)&&!Q.get("save")){renderSummary(sum,"Replay – not saved");st.finishing=false;window.FC.lastSummary=sum;return;}
   try{const id=await saveSession(sum); st.lastSaved=id;
     for(let i=0;i<st.snaps.length;i++)await saveSnapshot(id,i,st.snaps[i].blob);
-    if(st.rec.length)await saveRecording(id,{exercise:st.ex,aspect:W/H,frames:st.rec});
+    if(st.rec.length){await saveRecording(id,{exercise:st.ex,aspect:W/H,frames:st.rec});pruneRecordings(20).catch(()=>{});}
+    navigator.storage?.persist?.().catch(()=>{});
     renderSummary(sum,`Saved on this device · <a href="report.html#${id}">See all sets →</a>`);
   }catch(e){renderSummary(sum,`<span style="color:var(--bad)">Couldn't save: ${e.message}</span>`);}
   st.finishing=false; window.FC.lastSummary=sum;}
@@ -767,14 +768,15 @@ async function startVideo(){
       busy=false;if(ok){document.removeEventListener("pointerdown",h,true);clearInterval(auto);done();}};
     const auto=setInterval(()=>{if(camReady()){document.removeEventListener("pointerdown",h,true);clearInterval(auto);done();}},300);
     document.addEventListener("pointerdown",h,true);});}
-function afterCamera(){W=srcW();H=srcH();c.width=W;c.height=H;$("camRes").textContent=W+"×"+H;}
+function afterCamera(){W=srcW();H=srcH();c.width=W;c.height=H;$("camRes").textContent=W+"×"+H;for(const e of [st.engine,st.demo])if(e)e.aspect=W/H;}
+v.addEventListener("resize",()=>{if(!st.frameMode&&!REPLAY&&v.videoWidth&&(v.videoWidth!==W||v.videoHeight!==H))afterCamera();});
 
 /* one camera owner: a hidden CountOut tab lets go of the camera, and takes it back when you return */
 const chan=("BroadcastChannel" in window)?new BroadcastChannel("countout-camera"):null;
 async function reacquire(why){if(VIDEO||REPLAY||!st.camBooted||st.reacquiring)return;st.reacquiring=true;st.camReleased=false;
   try{chan?.postMessage("camera-wanted");await freshCamera();await pictureLadder();
     if(document.visibilityState==="hidden"&&!["setup","active"].includes(st.state)){st.reacquiring=false;releaseCamera();return;}
-    if(camReady()){afterCamera();newEngine();}}catch(e){bootErr("reacquire-"+why,e);cue("Camera unavailable – close other tabs or apps using it","warn",4000);}
+    if(camReady()){afterCamera();if(["idle","setup"].includes(st.state))newEngine();}}catch(e){bootErr("reacquire-"+why,e);cue("Camera unavailable – close other tabs or apps using it","warn",4000);}
   st.reacquiring=false;}
 function releaseCamera(){if(VIDEO||REPLAY||!st.camBooted)return;stopCamera();st.camReleased=true;}
 chan&&(chan.onmessage=e=>{if(e.data==="camera-wanted"&&document.visibilityState!=="visible")releaseCamera();});
@@ -839,7 +841,7 @@ async function init(){
   chip(); live();}
 
 /* ---------- controls ---------- */
-function primary(){ if(!window.FC.ready&&!REPLAY){st.startQueued=true;const b=STEP_BTN[boot.step]||"Starting…";$("go").textContent=b;$("idleGo").textContent=b;return;}
+function primary(){ if(st.finishing)return; if(!window.FC.ready&&!REPLAY){st.startQueued=true;const b=STEP_BTN[boot.step]||"Starting…";$("go").textContent=b;$("idleGo").textContent=b;return;}
   if(st.state==="idle"||st.state==="summary")enterSetup();
   else if(st.state==="setup"){st.cdRun=null;show("cardSetup",false);goActive();}
   else if(st.state==="active")finish("manual");}
@@ -868,12 +870,12 @@ $("gear").onclick=e=>{e.stopPropagation();const open=$("settings").classList.con
 document.addEventListener("click",e=>{if(!e.target.closest("#settings,#gear"))show("settings",false);if(!e.target.closest("#exSheet,#exBtn"))show("exSheet",false);});
 $("flipTop").onclick=()=>$("flip").click();
 navigator.mediaDevices?.enumerateDevices?.().then(ds=>{if(ds.filter(d=>d.kind==="videoinput").length>1&&!VIDEO&&!REPLAY)show("flipTop",true);}).catch(()=>{});
-$("flip").onclick=async()=>{if(VIDEO||REPLAY)return;st.facing=st.facing==="user"?"environment":"user";try{await freshCamera();await pictureLadder();
-  if(camReady()){afterCamera();newEngine();}else cue("Camera didn't start – try again","warn",3000);}catch(err){cue(err.message,"warn",3000);}};
-$("dlAll").onclick=async()=>{const d=await exportAll();const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:"application/json"}));a.download="countout-history.json";a.click();};
+$("flip").onclick=async()=>{if(VIDEO||REPLAY||st.state==="active")return;st.facing=st.facing==="user"?"environment":"user";try{await freshCamera();await pictureLadder();
+  if(camReady()){afterCamera();if(["idle","setup"].includes(st.state))newEngine();}else cue("Camera didn't start – try again","warn",3000);}catch(err){cue(err.message,"warn",3000);}};
+$("dlAll").onclick=async()=>{let d;try{d=await exportAll();}catch(e){cue("Couldn't read your history in this browser: "+e.message,"warn",4000);return;}const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:"application/json"}));a.download="countout-history.json";a.click();};
 fillVoices();$("voiceSel").onchange=e=>{store.set("voiceName",e.target.value);st.voice=true;store.set("voice",true);syncControls();say("Ready. Three, two, one, go!",{force:true});};
 document.addEventListener("click",e=>{const b=e.target.closest("button,[role=switch]");if(b)setTimeout(()=>b.blur(),0);});
-document.addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest("input,textarea,select,[role=switch]"))return;
+document.addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest("input,textarea,select,[role=switch],button,a"))return;if(e.code==="Space"&&e.repeat){e.preventDefault();return;}
   if(e.code==="Space"){e.preventDefault();if(!$("cardIntro").classList.contains("hidden"))$("introGo").click();else primary();}
   if(e.key==="Escape"&&st.state==="setup"){st.state="idle";show("cardSetup",false);syncControls();}});
 

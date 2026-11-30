@@ -130,10 +130,10 @@ function shot(s,x){const cls=x.kind==="best"?"best":x.kind==="partial"?"part":""
   return `<div class="shot ${cls}"><img loading="lazy" src="${img(s,x)}" alt="${esc(x.label)} – rep ${x.rep}" data-cap="${esc(x.label)} · rep ${x.rep} · ${x.value}${esc(x.unit||"°")} (target ${esc(x.target)})">
    <div class="cap"><b>${esc(x.label)}</b> · rep ${x.rep}<div class="val">Measured ${x.value}${esc(x.unit||"°")} · target ${esc(x.target)}</div><p>${esc(x.tip)}</p></div></div>`;}
 function setCard(s){const d=new Date(s.started),fx=(s.snapshots||[]).filter(x=>x.kind!=="best"),best=(s.snapshots||[]).find(x=>x.kind==="best");
-  const hit=s.target&&s.good_reps>=s.target;
+  const hold=s.exercise==="plank",hit=s.target&&(hold?(s.good_s??0):s.good_reps)>=s.target;
   return `<article class="set" id="${s.id}"><div class="set-h"><span class="badge ${s.exercise==="pushup"?"pu":""}">${EXN[s.exercise]||s.exercise}</span>
     <span class="when">${d.toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})} · ${d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</span>
-    <span class="meta">${s.seconds}s${s.target?` · target ${s.target}`:""}${s.fps?` · ${esc(s.fps)} fps`:""}</span>${hit?'<span class="badge hit">Target hit</span>':""}
+    <span class="meta">${s.seconds}s${s.target?` · target ${s.target}${hold?"s":""}`:""}${s.fps?` · ${esc(s.fps)} fps`:""}</span>${hit?'<span class="badge hit">Target hit</span>':""}
     <span class="spacer"></span><button class="icon" title="Delete this set" aria-label="Delete set" data-del="${s.id}">🗑</button></div>
    <div class="set-b"><div class="ringbox">${s.form_checked===false?ring((s.good_reps+s.partial_reps)?Math.round(100*s.good_reps/(s.good_reps+s.partial_reps)):null,"FULL REPS"):ring(s.form_score)}<div class="nums">
       <div class="num"><span>${s.exercise==="plank"?"Good s":"Good"}</span><b style="color:var(--good)">${s.exercise==="plank"?(s.good_s??0):s.good_reps}</b></div><div class="num"><span>Partial</span><b style="color:${s.partial_reps?"var(--warn)":"inherit"}">${s.partial_reps}</b></div>
@@ -164,6 +164,6 @@ document.addEventListener("click",async e=>{const im=e.target.closest("img[data-
   if(e.target.closest("#lb")){lb.classList.remove("on");return;}
   const del=e.target.closest("[data-del]");if(del&&confirm("Delete this set and its photos from this device?")){await deleteSession(del.dataset.del);ALL=ALL.filter(s=>s.id!==del.dataset.del);render();}
   if(e.target.closest("#wipe")&&confirm("Delete ALL sets and photos from this browser? This can't be undone – use Export first if you want a copy.")){await deleteAll();ALL=[];render();}
-  if(e.target.closest("#export")){const d=await exportAll();const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:"application/json"}));a.download="countout-export.json";a.click();}});
+  if(e.target.closest("#export")){let d;try{d=await exportAll();}catch(err){alert("Couldn't read your history in this browser: "+err.message);return;}const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:"application/json"}));a.download="countout-export.json";a.click();}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")lb.classList.remove("on");});
 </script></body></html>

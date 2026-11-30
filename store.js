@@ -49,6 +49,11 @@ export async function snapshotURL(id, i) {
   const blob = await tx("snapshots", "readonly", s => req(s.get(k)));
   const u = blob ? URL.createObjectURL(blob) : ""; urls.set(k, u); return u;
 }
+// Pose recordings are only for "count looks wrong?" reports: keep the newest `keep`, delete the rest.
+export async function pruneRecordings(keep = 20) {
+  const keys = (await tx("recordings", "readonly", s => req(s.getAllKeys()))).sort();   // ids start with the date, so this is oldest first
+  if (keys.length > keep) await tx("recordings", "readwrite", s => { for (const k of keys.slice(0, keys.length - keep)) s.delete(k); });
+}
 export const getRecording = id => tx("recordings", "readonly", s => req(s.get(id)));
 export async function deleteSession(id) {
   const s = (await tx("sessions", "readonly", st => req(st.get(id)))) || {};

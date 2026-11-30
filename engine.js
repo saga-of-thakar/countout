@@ -153,6 +153,10 @@ export function measure(L, aspect = 4 / 3, Wd = null) {
   // highest wrist in view (image y): tells whether a hand that then vanishes left through the top or the bottom
   const wr = [15, 16].filter(i => okv(i, 0.3)).map(i => P(i)).sort((a, b) => a.y - b.y);
   m.wristTopY = wr.length ? wr[0].y : null; m.wristTopX = wr.length ? wr[0].x : null;
+  // plank: how far the shoulders sit above the lowest arm point (elbow or wrist), in torso lengths; ~0 when lying flat
+  const shY = [11, 12].filter(i => okv(i)).map(i => P(i)), hpY = [23, 24].filter(i => okv(i)).map(i => P(i)), armY = [13, 14, 15, 16].filter(i => okv(i, 0.3)).map(i => P(i).y);
+  if (shY.length && hpY.length && armY.length) { const c = a => ({ x: a.reduce((s, p) => s + p.x, 0) / a.length, y: a.reduce((s, p) => s + p.y, 0) / a.length }), S = c(shY), H = c(hpY);
+    const tl = Math.hypot((S.x - H.x) * k, S.y - H.y); if (tl > 0.02) m.shoulderLift = (Math.max(...armY) - S.y) / tl; }
   // feet apart relative to hip width (front view)
   m.feetSpread = okv(23) && okv(24) && okv(27) && okv(28) && Math.abs(P(23).x - P(24).x) > 0.01 ? Math.abs(P(27).x - P(28).x) / Math.abs(P(23).x - P(24).x) : null;
   m.upperBody = (parts.shoulders || okv(0, 0.5)) && (okv(15, 0.3) || okv(16, 0.3));
@@ -277,11 +281,13 @@ export class CycleEngine {
     const E = this.ex, headOrShoulders = m.cut && (!m.cut.includes("shoulders") || !m.cut.includes("head"));
     // demo (arms only): a hand that leaves the frame while head/shoulders are visible counts as "hand down"
     const handGone = !E.legs && m.armUp == null && m.handOverHead == null && headOrShoulders;
+    const topOut = E.legs && m.armUp == null && m.fullBody && this.jWristY != null && this.jWristY < 0.3;   // both hands went out of the top: open
+    if (m.wristTopY != null) this.jWristY = m.wristTopY;
     const need = E.legs ? m.fullBody : (m.upperBody || handGone);
-    if (((m.armUp == null && m.handOverHead == null) && !handGone) || !need) { m.missing = true; if (this.phase !== "up") this.miss++; return m; }
+    if (((m.armUp == null && m.handOverHead == null) && !handGone && !topOut) || !need) { m.missing = true; if (this.phase !== "up") this.miss++; return m; }
     const dt = this.lastT == null ? 33 : Math.max(1, t - this.lastT); this.lastT = t;
     const a = 1 - Math.exp(-dt / 60), legs = m.feetSpread ?? 1;
-    let arms = E.legs ? (m.armUpBoth ?? m.armUp) : (handGone ? -1 : m.armUp);
+    let arms = topOut ? 0.6 : E.legs ? (m.armUpBoth ?? m.armUp) : (handGone ? -1 : m.armUp);
     if (!E.legs && m.handOverHead != null) arms = Math.max(arms ?? -1, m.handOverHead > 0.5 ? 0.5 : m.handOverHead < -1.5 ? -0.5 : (arms ?? -0.5));
     this.ema = this.ema == null ? arms : this.ema + a * (arms - this.ema);
     const armsOpen = Math.max(0, Math.min(1.2, (this.ema - E.closeAt) / (0.5 - E.closeAt))), legsOpen = Math.max(0, Math.min(1.2, (legs - 1) / 0.8));
@@ -340,7 +346,7 @@ export class CycleEngine {
 export class HoldEngine {
   constructor(exId, opts = {}) { this.ex = EXERCISES[exId]; this.exId = exId; this.aspect = opts.aspect || 4 / 3; this.on = opts.on || (() => {}); this.debounceMs = opts.debounceMs ?? 400; this.reset(); }
   reset() { Object.assign(this, { reps: 0, partials: 0, events: [], phase: "up", lastT: null, holdMs: 0, goodMs: 0, inPos: false, outSince: null, lastActivity: null, lastM: null, faultSince: {}, faultCount: {}, ema: null, ended: false }); }
-  readyCheck(m) { return m.floorBody && m.bodyTilt != null && m.bodyTilt < 40; }
+  readyCheck(m) { return m.floorBody && m.bodyTilt != null && m.bodyTilt < 40 && (m.shoulderLift == null || m.shoulderLift > 0.25); }   // lying flat is not a plank
   step(L, t, Wd = null) {
     const m = measure(L, this.aspect, Wd); this.lastM = m; m.ready = this.readyCheck(m);
     const dt = this.lastT == null ? 0 : Math.min(500, Math.max(0, t - this.lastT)); this.lastT = t;
