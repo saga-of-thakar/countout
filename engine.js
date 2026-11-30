@@ -325,9 +325,9 @@ export class CycleEngine {
       arms ??= -0.5; this.lostAt = null;
       if (m.wristTopY != null) { this.lastWristY = m.wristTopY; this.lastWristX = m.wristTopX; }
     } else if (headOrShoulders) {
-      // only an exit through the top edge means "still up", and only for 2 s; a side or bottom exit means down
+      // an exit through the top edge means "still up" until the hand is seen again; a side exit holds for 2 s, then means down
       const y = this.lastWristY, x = this.lastWristX ?? 0.5; this.lostAt ??= t;
-      const topExit = y != null && y < 0.3 && x > 0.06 && x < 0.94 && t - this.lostAt < 2000;
+      const topExit = y != null && y < 0.3 && x > 0.06 && x < 0.94;
       arms = topExit ? Math.max(this.ema ?? 0.5, 0.5) : y != null && y <= 0.6 && t - this.lostAt < 2000 ? (this.ema ?? -1) : -1;
     } else { m.missing = true; m.phase = this.phase; return m; }
     const dt = this.lastT == null ? 33 : Math.max(1, t - this.lastT); this.lastT = t;

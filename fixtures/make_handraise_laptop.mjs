@@ -22,6 +22,8 @@ const sets = {
   // hand goes up, leaves through the RIGHT side at head height, stays out 3 s, then comes back in from the side at head height:
   // the second raise must count (2), not stay stuck as "still up" (1)
   handraise_laptop_sideexit:{ path: [[500, 1.15, 1.15], [400, 1.15, .15], [500, .15, .15], [300, .15, .15, .68, 1.08], [3000, .15, .15, 1.08], [400, .15, .15, 1.08, .68], [600, .15, .15], [400, .15, 1.15], [600, 1.15, 1.15]], reps: 2 },
+  // hand goes up out of the top, stays there 5 s, then comes down through the frame: one raise, counted once
+  handraise_laptop_offtop_hold: { path: [[500, 1.15, 1.15], ...raise(-.08, 1.15, 5000)], reps: 1 },
   handraise_laptop_idle:    { path: [[6000, 1.15, 1.15], [6000, .85, .85]], reps: 0 },                                       // hands down: nothing counts
 };
 for (const [n, d] of Object.entries(sets))
