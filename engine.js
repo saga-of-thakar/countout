@@ -151,7 +151,8 @@ export function measure(L, aspect = 4 / 3, Wd = null) {
     const hw = [15, 16].filter(i => okv(i, 0.3)).map(i => (P(0).y - P(i).y) / Math.max(face, 0.05));
     m.handOverHead = hw.length ? Math.max(...hw) : null; }
   // highest wrist in view (image y): tells whether a hand that then vanishes left through the top or the bottom
-  const wy = [15, 16].filter(i => okv(i, 0.3)).map(i => P(i).y); m.wristTopY = wy.length ? Math.min(...wy) : null;
+  const wr = [15, 16].filter(i => okv(i, 0.3)).map(i => P(i)).sort((a, b) => a.y - b.y);
+  m.wristTopY = wr.length ? wr[0].y : null; m.wristTopX = wr.length ? wr[0].x : null;
   // feet apart relative to hip width (front view)
   m.feetSpread = okv(23) && okv(24) && okv(27) && okv(28) && Math.abs(P(23).x - P(24).x) > 0.01 ? Math.abs(P(27).x - P(28).x) / Math.abs(P(23).x - P(24).x) : null;
   m.upperBody = (parts.shoulders || okv(0, 0.5)) && (okv(15, 0.3) || okv(16, 0.3));
@@ -315,10 +316,13 @@ export class CycleEngine {
     if (seen && m.upperBody) {
       arms = m.armUp;
       if (m.handOverHead != null) arms = Math.max(arms ?? -1, m.handOverHead > 0.5 ? 0.5 : m.handOverHead < -1.5 ? -0.5 : (arms ?? -0.5));
-      arms ??= -0.5; if (m.wristTopY != null) this.lastWristY = m.wristTopY;
+      arms ??= -0.5; this.lostAt = null;
+      if (m.wristTopY != null) { this.lastWristY = m.wristTopY; this.lastWristX = m.wristTopX; }
     } else if (headOrShoulders) {
-      const y = this.lastWristY;
-      arms = y == null || y > 0.6 ? -1 : y < 0.3 ? Math.max(this.ema ?? 0.5, 0.5) : (this.ema ?? -1);
+      // only an exit through the top edge means "still up", and only for 2 s; a side or bottom exit means down
+      const y = this.lastWristY, x = this.lastWristX ?? 0.5; this.lostAt ??= t;
+      const topExit = y != null && y < 0.3 && x > 0.06 && x < 0.94 && t - this.lostAt < 2000;
+      arms = topExit ? Math.max(this.ema ?? 0.5, 0.5) : y != null && y <= 0.6 && t - this.lostAt < 2000 ? (this.ema ?? -1) : -1;
     } else { m.missing = true; m.phase = this.phase; return m; }
     const dt = this.lastT == null ? 33 : Math.max(1, t - this.lastT); this.lastT = t;
     this.ema = this.ema == null ? arms : this.ema + (1 - Math.exp(-dt / 60)) * (arms - this.ema);
