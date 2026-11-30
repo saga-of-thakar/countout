@@ -11,7 +11,7 @@ No app, no account, no subscription. **Your video never leaves your device** –
 ## What it does
 
 - Counts **squats**, **push-ups** and **lunges** out loud and grades every rep; **jumping jacks** and a **plank timer** are in beta
-- **Try it in 5 seconds:** raise your hand and watch it count – no setup. On your first visit, three raises lead straight into a 3-squat trial set that starts by itself once you step back into view
+- **Try it in 5 seconds:** every visit opens with a short journey you can skip: raise your hand three times and watch it count, then a 3-squat trial set that starts by itself once you step back into view
 - Works with the camera **in front of you, to the side or anywhere in between** – on a laptop or a **phone** (front or back camera)
 - **Checks your framing first** and tells you what's wrong ("step back – your feet are cut off") instead of counting garbage
 - **You start it:** tap Start, get into position during a short countdown (5 s, or 8 s for floor exercises on a phone); the set finishes when you reach your target or stop moving

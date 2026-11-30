@@ -243,6 +243,9 @@ body.intro #idleStrip,body.intro #go,body.intro #footBar{display:none!important}
 #cardIntro h2{font-size:30px;line-height:1.15}
 #cardIntro p{font-size:16px;margin:10px 0 0}
 #cardIntro #introGo{font-size:19px;padding:15px 28px;margin:20px 0 4px;border-radius:14px}
+.btn.linkish{background:none;border:0;color:var(--muted);text-decoration:underline;font-weight:600;padding:8px 10px}
+#idleStrip #skipWarm{flex:none;margin-right:2px}#idleStrip.nowarm #skipWarm{display:none}
+#cardSetup:not(.trial) #skipTrial{display:none}
 #cardIntro .privacy{justify-content:center}
 #cardSetup.trial #setupT{font-size:26px}#cardSetup.trial #setupS{display:block;font-size:16px;margin-top:4px}
 #idleStrip .dq.ready{animation:readyGlow 1.1s ease-out 2;border-radius:8px}
@@ -297,12 +300,13 @@ body.intro #idleStrip,body.intro #go,body.intro #footBar{display:none!important}
     <div class="ipv">🔒 Stays on this device · nothing recorded until Start</div>
     <div id="bootInfo" class="hidden"></div>
     <a href="#" id="nothingDl" class="hidden" style="font-size:12px">Nothing got counted? Download that attempt to report it</a></div>
+  <button class="btn linkish" id="skipWarm">Skip</button>
   <button class="btn primary" id="idleGo">Start</button>
 </div>
 <div id="cardSetup" class="hidden">
   <div class="ss-l"><div class="ss-t"><b id="setupT">Get into position</b> <span id="setupS" class="muted"></span></div>
     <ul class="checks"><li id="ck1"><span class="b">✓</span><span id="ck1t">In the frame</span></li><li id="ck2"><span class="b">✓</span><span id="ck2t">Legs visible</span></li><li id="ck3"><span class="b">✓</span><span id="ck3t">Stand tall</span></li></ul></div>
-  <div class="setupcd"><span class="muted" id="setupHint">Starting in</span><span id="setupCount">5</span></div>
+  <div class="setupcd"><span class="muted" id="setupHint">Starting in</span><span id="setupCount">5</span><button class="btn linkish" id="skipTrial">Skip</button></div>
 </div>
 <div id="cueBand" class="hidden"><div id="cue" role="status"></div></div>
 <div id="stage">
@@ -317,6 +321,7 @@ body.intro #idleStrip,body.intro #go,body.intro #footBar{display:none!important}
     <p>CountOut watches through your webcam, counts your squats, push-ups and lunges, and shows you which reps to fix.</p>
     <p>First, raise a hand and watch it count.</p>
     <button class="btn primary" id="introGo">Start with sound</button>
+    <div><button class="btn linkish" id="introSkip">Skip – go straight to my workout</button></div>
     <div class="privacy">🔒<span>Your video stays on this device. No account, nothing uploaded.</span></div></div>
   <div id="countdown" class="hidden"></div>
   <!-- loading / error -->
@@ -335,16 +340,16 @@ body.intro #idleStrip,body.intro #go,body.intro #footBar{display:none!important}
 /* the tracker library is imported inside downloadPose(), so a slow CDN never blocks the app, camera or status line */
 const MP_BUNDLE="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 let FilesetResolver=null,PoseLandmarker=null;
-import {RepEngine,CycleEngine,HoldEngine,EXERCISES,measure} from "./engine.js?v=2026.11.30-40";
-import {saveSession,saveSnapshot,saveRecording,pruneRecordings,exportAll,listSessions} from "./store.js?v=2026.11.30-40";
+import {RepEngine,CycleEngine,HoldEngine,EXERCISES,measure} from "./engine.js?v=2026.11.30-41";
+import {saveSession,saveSnapshot,saveRecording,pruneRecordings,exportAll,listSessions} from "./store.js?v=2026.11.30-41";
 
 const $=id=>document.getElementById(id);
 const IDS=[11,12,13,14,15,16,23,24,25,26,27,28];
-const BUILD="2026.11.30-40";
+const BUILD="2026.11.30-41";
 const pct=a=>Math.max(0,Math.min(100,Math.round((180-a)/0.9)));   // depth score: 100% = hips at knee level / shoulders at half height
 const Q=new URLSearchParams(location.search), REPLAY=Q.get("replay"), VIDEO=Q.get("video"), SPEED=+(Q.get("speed")||1);
 const store={get(k,d){try{const v=localStorage.getItem("fc."+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("fc."+k,JSON.stringify(v))}catch{}}};
-const st={targetHold:store.get("targetHold",30),facing:"user",ex:store.get("ex","squat"),target:store.get("target",10),voice:store.get("voice",true),form:store.get("form",false),rest:store.get("rest",60),restAuto:store.get("restAuto",false),exPicked:store.get("exPicked",false),auto:store.get("autostart2",false),
+const st={targetHold:store.get("targetHold",30),facing:"user",ex:store.get("ex","squat"),target:store.get("target",10),voice:store.get("voice",true),form:store.get("form",false),rest:store.get("rest",60),restAuto:store.get("restAuto",false),journey:false,prevEx:null,auto:store.get("autostart2",false),
   mode:"–",state:"idle",engine:null,setStart:0,readySince:null,cueUntil:0,missingSince:null,snaps:[],best:null,rec:[],lastSaved:null,fps:0,finishing:false};
 const v=$("v"),c=$("c"),ctx=c.getContext("2d");
 let pl=null,W=640,H=480;
@@ -487,7 +492,7 @@ function newEngine(){
   bestInfo=null;st.snaps=[];st.rec=[];setCount();setMeter(null);}
 
 /* ---------- state machine ---------- */
-function enterSetup(trial=false){if(st.finishing)return;st.trial=trial;st.setupOk=false;cancelRest();keepAwake(true);show("cardIdle",false);show("exSheet",false);show("nothingDl",false);$("go").classList.remove("pulse");$("exBtn").classList.remove("pulse");st.state="setup";st.readySince=null;st.armed=true;newEngine();show("cardSum",false);show("cardSetup",true);
+function enterSetup(trial=false){if(st.finishing)return;if(!trial)restoreEx();st.trial=trial;st.setupOk=false;cancelRest();keepAwake(true);show("cardIdle",false);show("exSheet",false);show("nothingDl",false);$("go").classList.remove("pulse");$("exBtn").classList.remove("pulse");st.state="setup";st.readySince=null;st.armed=true;newEngine();show("cardSum",false);show("cardSetup",true);
   const E=EXERCISES[st.ex];$("setupT").textContent=E.name+(E.beta?" (beta)":"");
   const floor=st.ex==="pushup"||st.ex==="plank";
   const phone=matchMedia("(pointer:coarse)").matches;
@@ -508,7 +513,7 @@ function enterSetup(trial=false){if(st.finishing)return;st.trial=trial;st.setupO
 function trialWait(){const run=st.cdRun=Symbol(),t0=performance.now();let since=null;
   const tick=()=>{if(st.state!=="setup"||st.cdRun!==run)return;const now=performance.now();
     if(st.setupOk){since??=now;if(now-since>=1000)return countIn(run);}else since=null;
-    if(now-t0>60000){st.state="idle";st.trial=false;show("cardSetup",false);syncControls();keepAwake(false);cue("Tap Start when you're ready","warn",3000);return;}
+    if(now-t0>60000){st.state="idle";st.trial=false;restoreEx();show("cardSetup",false);syncControls();keepAwake(false);cue("Tap Start when you're ready","warn",3000);return;}
     setTimeout(tick,150);};tick();}
 function countIn(run){let k=3;const cd=$("countdown");show("cardSetup",false);
   const step=()=>{if(st.state!=="setup"||st.cdRun!==run){show("countdown",false);return;}
@@ -621,7 +626,7 @@ function onFrame(L,t,Wd=null){ window.__lastL=L||window.__lastL;
   if(st.state==="idle"&&warmupOn()){st.demo??=new CycleEngine("handraise",{aspect:W/H,on:(k,d)=>{if(k!=="rep")return;const n=st.demo.reps;$("demoN").textContent=n;
       const c=$("demoC");c.classList.add("on");c.classList.remove("bump");void c.offsetWidth;c.classList.add("bump");flash(false);
       const bn=$("demoBigN");bn.textContent=n;bn.classList.remove("pop");void bn.offsetWidth;bn.classList.add("pop");$("demoBig").classList.add("on");
-      if(n<3)say(String(n),{force:true});if(n===3){if(trialDue()){store.set("trialDone",true);say("3. Nice!",{key:"demo",force:true});setTimeout(()=>{if(st.state==="idle"&&!st.exPicked){st.ex="squat";store.set("ex","squat");syncControls();renderTiles();enterSetup(true);}},1600);}
+      if(n<3)say(String(n),{force:true});if(n===3){if(trialDue()){say("3. Nice!",{key:"demo",force:true});setTimeout(()=>{if(trialDue()){st.journey=false;if(st.ex!=="squat"){st.prevEx=st.ex;st.ex="squat";}syncControls();renderTiles();enterSetup(true);}},1600);}
         else{say("3. Nice, it's tracking you. Pick an exercise and tap Start.",{key:"demo",force:true});["idleGo","go","exBtn"].forEach(i=>$(i).classList.add("pulse"));}}}});
     const dm=st.demo.step(L,t,Wd),up=st.demo.phase!=="up";
     setDemo(up?"up":dm&&dm.missing?"hands":"raise");
@@ -692,17 +697,19 @@ if(Q.get("auto")==="1")st.auto=true; syncControls(); window.FC.ready=true;
       if(i<frames.length)requestAnimationFrame(loop);else res();};loop();});
   window.FC.replayDone=true; if(Q.get("finish")==="1"&&st.state==="active")finish("test");}
 
-/* ---------- first visit: after 3 hand raises, go straight into a 3-squat set (once; never for people with saved sets). ?trial=1 forces it ---------- */
-listSessions().then(l=>{st.hasSets=l.length>0;}).catch(()=>{st.hasSets=false;});
-const trialDue=()=>st.state==="idle"&&!st.exPicked&&(Q.get("trial")==="1"||(!REPLAY&&st.hasSets===false&&!store.get("trialDone",false)));
-// the hand-raise warm-up is onboarding: it runs for new visitors until their trial set, and stops once anyone picks an exercise
-const warmupOn=()=>(REPLAY?!!Q.get("demo"):Q.get("demo")==="1"||Q.get("trial")==="1"||(st.hasSets!==true&&!store.get("trialDone",false)))&&!st.exPicked;
+/* ---------- onboarding journey, on every open: welcome screen → 3 hand raises → 3-squat trial set. Skip is offered at each step;
+   picking an exercise also ends it. Replays: ?demo=1 runs the warm-up, ?trial=1 the trial ---------- */
+if(REPLAY)st.journey=!!(Q.get("demo")||Q.get("trial"));
+const warmupOn=()=>st.journey;
+const trialDue=()=>st.journey&&st.state==="idle";
+function endJourney(){if(!st.journey)return;st.journey=false;$("demoBig").classList.remove("on");["idleGo","go","exBtn"].forEach(i=>$(i).classList.remove("pulse"));if(st.state==="idle")setDemo("ready",true);}
+function restoreEx(){if(st.prevEx){st.ex=st.prevEx;st.prevEx=null;syncControls();renderTiles();}}
 
 /* ---------- first visit: one screen that explains, and one tap that turns on the voice, before the camera prompt ---------- */
 async function camGranted(){try{return (await navigator.permissions.query({name:"camera"})).state==="granted";}catch{return false;}}
-async function introGate(){if(Q.get("intro")!=="1"&&await camGranted())return;   // returning visitor: camera already allowed, start at once
+async function introGate(){if(Q.get("intro")==="0"){st.journey=false;return;}
   boot.step="intro";document.body.classList.add("intro");show("cardIntro",true);$("introGo").focus();
-  await new Promise(r=>{$("introGo").onclick=r;});
+  st.journey=await new Promise(r=>{$("introGo").onclick=()=>r(true);$("introSkip").onclick=()=>r(false);});
   unlockVoice();show("cardIntro",false);document.body.classList.remove("intro");boot.t0=boot.stepT=performance.now();}
 
 /* ---------- init ---------- */
@@ -835,7 +842,16 @@ async function init(){
   if(VIDEO){document.getElementById("stage").classList.add("file");v.autoplay=false;v.removeAttribute("autoplay");v.preload="auto";v.src=VIDEO;v.muted=true;v.playbackRate=+(Q.get("rate")||1);await new Promise((r,j)=>{v.oncanplay=r;v.onerror=()=>j(new Error("Video failed to load"));});
     v.onended=()=>{window.FC.videoDone=true;if(st.state==="active")finish("video end");};
     window.FC.playVideo=()=>v.play();}
-  else {await introGate();chan?.postMessage("camera-wanted");bootStep("camera");v.srcObject=await getCamera();watchTrack();
+  else {
+    /* while the welcome screen is up: start the tracker and run its slow first pass (GPU shader compile) on a blank picture.
+       The camera starts after the tap and after this finishes, so the two never compete (Brave/Android). */
+    const prepP=useMP&&Q.get("intro")!=="0"?(async()=>{const files=await dlP;await createPose(files);
+      const cv=document.createElement("canvas");cv.width=640;cv.height=480;cv.getContext("2d").fillRect(0,0,640,480);const keep=SRC;SRC=cv;boot.warm=[];
+      try{for(let i=0;i<2;i++){const w0=performance.now();try{await detect(performance.now());}catch(e){bootErr("warm",e);}boot.warm.push(((performance.now()-w0)/1000).toFixed(1));}}finally{SRC=keep;}
+      boot.prepped=true;})():null;prepP?.catch(e=>bootErr("prep",e));
+    await introGate();
+    if(prepP){const t=performance.now();await prepP.catch(()=>{});boot.prepWait=((performance.now()-t)/1000).toFixed(1);}
+    chan?.postMessage("camera-wanted");bootStep("camera");v.srcObject=await getCamera();watchTrack();
     if(document.visibilityState==="hidden"){st.camBooted=true;releaseCamera();await new Promise(r=>{const f=()=>{if(document.visibilityState==="visible"){document.removeEventListener("visibilitychange",f);r();}};document.addEventListener("visibilitychange",f);});
       const t0=performance.now();while((st.reacquiring||!camReady())&&performance.now()-t0<15000)await new Promise(r=>setTimeout(r,200));
       if(!camReady())await startVideo();}
@@ -844,11 +860,11 @@ async function init(){
   afterCamera();
   if(!VIDEO)navigator.mediaDevices.enumerateDevices().then(ds=>{if(ds.filter(d=>d.kind==="videoinput").length>1)show("flipTop",true);}).catch(()=>{});
   if(!useMP){bootStep("model");await initMoveNet();}
-  else{if(st.poseDl)bootStep("download");const files=await dlP;await createPose(files);}
+  else if(!pl){if(st.poseDl)bootStep("download");const files=await dlP;await createPose(files);}
   bootStep("warm");
   const paint=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));   // let the screen update before each (blocking) warm-up inference
-  boot.warm=[];for(let i=0;i<3;i++){await paint();const w0=performance.now();try{await detect(performance.now());}catch(e){bootErr("warm",e);}boot.warm.push(((performance.now()-w0)/1000).toFixed(1));}   // first inference compiles GPU shaders (~2 s)
-  bootStep("ready");$("bootTl").textContent=" · startup "+((performance.now()-boot.t0)/1000).toFixed(1)+"s ("+boot.timeline.slice(1).join(", ")+") · warm runs "+boot.warm.join("/")+"s · "+st.mode+" · "+(navigator.userAgent.match(/(Edg|Firefox|Chrome|Version)\/[\d]+/)||[""])[0].replace("Version","Safari")+(navigator.brave?" (Brave)":"")+" · frames from "+(st.frameMode?"camera track ("+st.frameMode+")":"video");
+  if(!boot.prepped)boot.warm=[];for(let i=0;i<(boot.prepped?1:3);i++){await paint();const w0=performance.now();try{await detect(performance.now());}catch(e){bootErr("warm",e);}boot.warm.push(((performance.now()-w0)/1000).toFixed(1));}   // first inference compiles GPU shaders (~2 s)
+  bootStep("ready");$("bootTl").textContent=" · startup "+((performance.now()-boot.t0)/1000).toFixed(1)+"s ("+boot.timeline.slice(1).join(", ")+")"+(boot.prepped?" · tracker readied during welcome screen, waited "+boot.prepWait+"s after tap":"")+" · warm runs "+boot.warm.join("/")+"s · "+st.mode+" · "+(navigator.userAgent.match(/(Edg|Firefox|Chrome|Version)\/[\d]+/)||[""])[0].replace("Version","Safari")+(navigator.brave?" (Brave)":"")+" · frames from "+(st.frameMode?"camera track ("+st.frameMode+")":"video");
   diag({status:"ready",mode:st.mode}); window.FC.ready=true; demoStatus(null); if(useMP)setTimeout(keepTracker,3000);
   if(st.state==="idle"&&!st.startQueued){const dq=$("idleStrip").querySelector(".dq");dq.classList.remove("ready");void dq.offsetWidth;dq.classList.add("ready");say(warmupOn()?"Ready. Raise a hand.":`Ready for ${SHORT[st.ex]}. Tap Start.`,{key:"ready",force:true});}
   show("bootInfo",false);
@@ -865,7 +881,7 @@ function primary(){ if(st.finishing)return; if(!window.FC.ready&&!REPLAY){st.sta
   else if(st.state==="active")finish("manual");}
 $("go").onclick=()=>{if(st.state==="setup"){st.state="idle";show("cardSetup",false);syncControls();}else primary();};
 
-document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{st.exPicked=true;store.set("exPicked",true);st.ex=b.dataset.ex;store.set("ex",st.ex);syncControls();setCount();renderTiles();if(st.state==="summary")backToWelcome();else newEngine();});
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{endJourney();st.ex=b.dataset.ex;store.set("ex",st.ex);syncControls();setCount();renderTiles();if(st.state==="summary")backToWelcome();else newEngine();});
 $("tminus").onclick=()=>{if(KIND()==="hold"){st.targetHold=Math.max(10,st.targetHold-5);store.set("targetHold",st.targetHold);}else{st.target=Math.max(1,st.target-1);store.set("target",st.target);}syncControls();};
 $("tplus").onclick=()=>{if(KIND()==="hold"){st.targetHold=Math.min(300,st.targetHold+5);store.set("targetHold",st.targetHold);}else{st.target=Math.min(100,st.target+1);store.set("target",st.target);}syncControls();};
 const tog=(id,k)=>{const f=()=>{st[k]=!st[k];store.set(k==="auto"?"autostart2":k,st[k]);syncControls();$(id).lastChild.textContent=st[k]?"On":"Off";if(k==="voice"&&!st.voice)speechSynthesis?.cancel();};$(id).onclick=f;$(id).onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();f();}};};
@@ -877,13 +893,15 @@ const EXLIST=[["squat","🏋️","Squats","legs"],["pushup","💪","Push-ups","c
 function renderTiles(){for(const id of ["tilesIdle","tilesSheet"]){const el=$(id);if(!el)continue;
   el.innerHTML=EXLIST.map(([k,ic,n,sub])=>`<button class="tile" data-tile="${k}" aria-pressed="${k===st.ex}"><span class="ic">${ic}</span><b>${n}</b><small>${sub}</small></button>`).join("");}
   $("exBtnT").textContent=SHORT[st.ex];}
-function backToWelcome(){st.trial=false;if(st.restRun){cancelRest();keepAwake(false);}st.state="idle";["cardSum","cardSetup","exSheet"].forEach(c=>show(c,false));newEngine();syncControls();}
-function pickEx(k){st.exPicked=true;store.set("exPicked",true);st.ex=k;store.set("ex",k);syncControls();setCount();renderTiles();show("exSheet",false);if(st.state==="summary")backToWelcome();else newEngine();}
+function backToWelcome(){st.trial=false;restoreEx();if(st.restRun){cancelRest();keepAwake(false);}st.state="idle";["cardSum","cardSetup","exSheet"].forEach(c=>show(c,false));newEngine();syncControls();}
+function pickEx(k){endJourney();st.ex=k;store.set("ex",k);syncControls();setCount();renderTiles();show("exSheet",false);if(st.state==="summary")backToWelcome();else newEngine();}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-tile]");if(t){pickEx(t.dataset.tile);}});
 renderTiles();$("buildNo").textContent=BUILD;
 $("exBtn").onclick=e=>{e.stopPropagation();if(st.state==="active")return;if(st.state==="setup"){st.state="idle";show("cardSetup",false);syncControls();}renderTiles();
   show("exSheet",$("exSheet").classList.contains("hidden"));};
 $("idleGo").onclick=()=>primary();
+$("skipWarm").onclick=()=>endJourney();
+$("skipTrial").onclick=()=>{st.cdRun=null;st.trial=false;st.state="idle";show("cardSetup",false);show("countdown",false);keepAwake(false);restoreEx();syncControls();setDemo("ready",true);};
 $("gear").onclick=e=>{e.stopPropagation();const open=$("settings").classList.contains("hidden");show("settings",open);$("gear").setAttribute("aria-expanded",open);};
 document.addEventListener("click",e=>{if(!e.target.closest("#settings,#gear"))show("settings",false);if(!e.target.closest("#exSheet,#exBtn"))show("exSheet",false);});
 $("flipTop").onclick=()=>$("flip").click();
