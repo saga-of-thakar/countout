@@ -2,21 +2,23 @@
 
 # CountOut
 
-*your workout, counted.*
+*every rep, graded.*
 
-**A workout coach that runs in your browser.** Point your laptop's webcam at yourself and CountOut counts your squats and push-ups out loud, tells you when to go deeper, and keeps a photo of every rep that needs fixing.
+**A coach that grades every rep, in your browser.** Prop up your phone or point your laptop's camera at yourself and train. CountOut measures how deep every squat, push-up and lunge goes, says *go deeper* out loud when you cut one short, and gives you a photo of each rep to fix and your best rep to copy.
 
 No app, no account, no subscription. **Your video never leaves your device** – pose tracking runs locally in the browser, and your history is stored only in that browser.
 
 ## What it does
 
-- Counts **squats**, **push-ups** and **lunges** out loud and grades every rep; **jumping jacks** and a **plank timer** are in beta
+- **Grades every rep** of **squats**, **push-ups** and **lunges**: a depth score for each rep, and for a short rep, how many points it missed by ("Rep 3 · 71% · 18 points short of 89%"), with its time down and up. **Jumping jacks** and a **plank timer** are in beta
+- Counts out loud while you train, so you never look at the screen mid-set
 - **Try it in 5 seconds:** every visit opens with a short journey you can skip: raise your hand three times and watch it count, then a 3-squat trial set that starts by itself once you step back into view
 - Works with the camera **in front of you, to the side or anywhere in between** – on a laptop or a **phone** (front or back camera)
 - **Checks your framing first** and tells you what's wrong ("step back – your feet are cut off") instead of counting garbage
 - **You start it:** tap Start, get into position during a short countdown (5 s, or 8 s for floor exercises on a phone); the set finishes when you reach your target or stop moving
 - Live depth meter and cues: *Go deeper*, *Chest up*, *Hips sagging*
-- After each set: depth of every rep, an annotated **photo of each rep to fix** with a tip, and your **best rep** to copy
+- After each set: the grade of every rep, an annotated **photo of each rep to fix** with a tip, and your **best rep** to copy
+- After two sets, your history names the one thing to **work on next**
 - History of your sets, kept in this browser, with **Download my history**
 
 ## Privacy

@@ -1,7 +1,7 @@
 {
-  "name": "CountOut – your workout, counted",
+  "name": "CountOut – every rep, graded",
   "short_name": "CountOut",
-  "description": "Free in-browser workout counter. Counts your reps on your device; nothing leaves it.",
+  "description": "A coach that grades every rep. Runs on your device; your video never leaves it.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

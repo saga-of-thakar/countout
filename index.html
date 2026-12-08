@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>CountOut</title>
+<html lang="en"><head><meta charset="utf-8"><title>CountOut: every rep, graded</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="author" content="Sagar Thakar">
-<meta name="description" content="CountOut: your workout, counted. A free, private, in-browser workout coach by Sagar Thakar. Counts squats, push-ups and lunges out loud. Video never leaves your device.">
-<meta property="og:title" content="CountOut: your workout, counted"><meta property="og:description" content="Free, in-browser workout counter. Prop up your phone, it counts your reps. Nothing leaves your device."><meta property="og:image" content="https://saga-of-thakar.github.io/countout/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://saga-of-thakar.github.io/countout/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="CountOut: every rep, graded. A free, private coach in your browser by Sagar Thakar. Prop up your phone and train: it grades the depth of every squat, push-up and lunge, says &quot;go deeper&quot; when you cut one short, and shows you a photo of each rep to fix. Video never leaves your device.">
+<meta property="og:title" content="CountOut: every rep, graded"><meta property="og:description" content="Prop up your phone and train. CountOut grades the depth of every rep, says &quot;go deeper&quot; when you cut one short, and gives you a photo of each rep to fix. Free, private, runs in your browser."><meta property="og:image" content="https://saga-of-thakar.github.io/countout/og-graded.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://saga-of-thakar.github.io/countout/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CountOut">
 <style>
 :root{--bg:#0b0d12;--panel:#151922;--panel2:#1c212c;--line:#2a3140;--text:#f2f4f8;--muted:#98a2b3;--good:#34d399;--warn:#fbbf24;--bad:#f87171;--accent:#60a5fa;--accent-ink:#04101f}
@@ -106,6 +106,11 @@ kbd{font:12px ui-monospace,monospace;background:var(--panel2);border:1px solid v
 .stat b{display:block;font-size:30px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .stat span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
 .shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.reprows{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:3px;font-size:13px}
+.reprows li{display:grid;grid-template-columns:52px 40px 1fr auto;gap:8px;align-items:baseline;padding:3px 8px;border-radius:6px;background:#ffffff08}
+.reprows .sc{font-weight:800;font-variant-numeric:tabular-nums}.reprows li.g .sc{color:var(--good)}.reprows li.p .sc{color:var(--warn)}.reprows li.f .sc{color:var(--bad)}
+.reprows .t{color:var(--muted);font-size:12px;white-space:nowrap}
+@media (max-width:480px){.reprows li{grid-template-columns:46px 36px 1fr}.reprows .t{grid-column:3}}
 .shots figure{margin:0;background:#000;border-radius:10px;overflow:hidden;border:1px solid #ffffff1a}
 .shots img{display:block;width:100%;height:auto;background:#000}
 .shots figcaption{font-size:12px;padding:6px 8px;color:var(--muted)}
@@ -267,7 +272,7 @@ body.intro #idleStrip,body.intro #go,body.intro #footBar{display:none!important}
 </style></head>
 <body>
 <div class="bar" role="toolbar" aria-label="Controls">
-  <div class="brand"><img class="logo" src="logo.svg" alt="" width="30" height="30"><span class="bn"><span class="bt">CountOut <a class="by" href="https://github.com/saga-of-thakar/countout" target="_blank" rel="noopener">by Sagar<span class="ln"> Thakar</span></a></span><small class="tag">your workout, counted</small></span></div>
+  <div class="brand"><img class="logo" src="logo.svg" alt="" width="30" height="30"><span class="bn"><span class="bt">CountOut <a class="by" href="https://github.com/saga-of-thakar/countout" target="_blank" rel="noopener">by Sagar<span class="ln"> Thakar</span></a></span><small class="tag">every rep, graded</small></span></div>
   <div class="seg" role="group" aria-label="Exercise">
     <button data-ex="squat" aria-pressed="true">Squats</button>
     <button data-ex="pushup" aria-pressed="false">Push-ups</button>
@@ -317,9 +322,9 @@ body.intro #idleStrip,body.intro #go,body.intro #footBar{display:none!important}
   <div class="hud" id="meter" aria-hidden="true"><div class="fill" id="mfill"></div><div class="goal" id="mgoal"></div><div class="ang" id="mang">–</div></div>
   <div class="hud" id="chip">Loading…</div>
   <div class="hud" id="demoBig" aria-live="polite"><b id="demoBigN">0</b><small>hand raises counted</small></div>
-  <div class="card hidden" id="cardIntro" role="dialog" aria-label="Welcome"><h2>Your workout, counted out loud</h2>
-    <p>CountOut watches through your webcam, counts your squats, push-ups and lunges, and shows you which reps to fix.</p>
-    <p>First, raise a hand and watch it count.</p>
+  <div class="card hidden" id="cardIntro" role="dialog" aria-label="Welcome"><h2>Every rep, graded out loud</h2>
+    <p>CountOut watches through your camera, measures how deep each squat, push-up and lunge goes, calls out the shallow ones, and shows you a photo of each rep to fix.</p>
+    <p>First, raise a hand and watch it track you.</p>
     <button class="btn primary" id="introGo">Start with sound</button>
     <div><button class="btn linkish" id="introSkip">Skip – go straight to my workout</button></div>
     <div class="privacy">🔒<span>Your video stays on this device. No account, nothing uploaded.</span></div></div>
@@ -345,7 +350,7 @@ import {saveSession,saveSnapshot,saveRecording,pruneRecordings,exportAll,listSes
 
 const $=id=>document.getElementById(id);
 const IDS=[11,12,13,14,15,16,23,24,25,26,27,28];
-const BUILD="2026.11.30-41";
+const BUILD="2026.12.08-42";
 const pct=a=>Math.max(0,Math.min(100,Math.round((180-a)/0.9)));   // depth score: 100% = hips at knee level / shoulders at half height
 const Q=new URLSearchParams(location.search), REPLAY=Q.get("replay"), VIDEO=Q.get("video"), SPEED=+(Q.get("speed")||1);
 const store={get(k,d){try{const v=localStorage.getItem("fc."+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("fc."+k,JSON.stringify(v))}catch{}}};
@@ -536,7 +541,7 @@ async function finishSet(reason){
   if(bestInfo&&bestInfo.L)await addSnap(bestCv,bestInfo.L,"best",{value:pct(bestInfo.bottom),unit:"%",title:`Rep ${bestInfo.n}: your best – copy this one`,caption:`Rep ${bestInfo.n} · best rep · depth ${pct(bestInfo.bottom)}% – copy this one`,
     meta:{rep:bestInfo.n,fault_id:"best",label:"Best rep",value:pct(bestInfo.bottom),unit:"% depth",target:pct(X.down)+"%+ depth",tip:"Your cleanest, deepest rep this set – match this every time."}},bestInfo.m);
   const hold=X.kind==="hold"?{hold_s:Math.round((E.holdMs||0)/1000),good_s:Math.floor((E.goodMs||0)/1000)}:null;
-  const reps=E.events.map(e=>({kind:e.kind,n:e.n||null,attempt:e.attempt,depth:pct(e.bottom),bottom:e.bottom,faults:e.faults,tempo:e.tempo}));
+  const reps=E.events.map(e=>({kind:e.kind,n:e.n||null,attempt:e.attempt,depth:pct(e.bottom),bottom:e.bottom,faults:e.faults,tempo:e.tempo,...(e.missing?{missing:e.missing}:{})}));
   const clean=reps.filter(r=>r.kind==="rep"&&!r.faults.length).length, total=E.reps+E.partials;
   const checked=X.kind==="hold"||(X.kind!=="cycle"&&E.form!==false);
   const sum={v:2,exercise:st.ex,started:new Date(st.setStart).toISOString(),seconds:secs,target:X.kind==="hold"?st.targetHold:repTarget(),good_reps:E.reps,partial_reps:E.partials,
@@ -572,11 +577,17 @@ function restPaint(){const b=$("restBox");if(!b)return;if(!st.restRun){b.innerHT
   const left=Math.max(0,Math.ceil((st.restEnd-Date.now())/1000)),txt=left>0?`Rest <b>${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}</b><span class="muted">${st.restAuto?" · next set starts when you're in view":""}</span>`:`<b>Rest over</b><span class="muted"> · step into view to start</span>`;
   const k=left>0?"r"+left:"w";if(b.dataset.k===k&&b.firstChild)return;b.dataset.k=k;
   b.innerHTML=`<div class="rt" role="timer">⏱ <span>${txt}</span><button class="btn" id="restStop">Stop timer</button></div>`;$("restStop").onclick=()=>{cancelRest();keepAwake(false);};}
-function bars(reps,X){if(!reps.length)return"";const w=Math.max(18,Math.min(40,420/reps.length)),h=90,top=180,bot=X.joint==="knee"?60:50;
+function bars(reps,X){if(!reps.length)return"";const w=Math.max(22,Math.min(40,420/reps.length)),h=90,top=180,bot=X.joint==="knee"?60:50;
   const y=a=>h*(top-a)/(top-bot);let s=`<svg width="${reps.length*(w+6)}" height="${h+18}" role="img" aria-label="Depth of each rep">`;
-  reps.forEach((r,i)=>{const hh=Math.max(4,y(r.bottom)),col=r.kind==="partial"?"#fbbf24":(r.faults.length?"#f87171":"#34d399");
-    s+=`<rect x="${i*(w+6)}" y="${h-hh}" width="${w}" height="${hh}" rx="4" fill="${col}"><title>Rep ${i+1}${r.kind==="partial"?" (partial)":""}: depth ${pct(r.bottom)}%</title></rect><text x="${i*(w+6)+w/2}" y="${h+14}" fill="#98a2b3" font-size="11" text-anchor="middle">${i+1}</text>`;});
+  reps.forEach((r,i)=>{const hh=Math.min(h-13,Math.max(4,y(r.bottom))),col=r.kind==="partial"?"#fbbf24":(r.faults.length?"#f87171":"#34d399");
+    s+=`<rect x="${i*(w+6)}" y="${h-hh}" width="${w}" height="${hh}" rx="4" fill="${col}"><title>Rep ${i+1}${r.kind==="partial"?" (partial)":""}: depth ${pct(r.bottom)}%</title></rect><text x="${i*(w+6)+w/2}" y="${h-hh-4}" fill="#e2e8f0" font-size="10" font-weight="700" text-anchor="middle">${pct(r.bottom)}%</text><text x="${i*(w+6)+w/2}" y="${h+14}" fill="#98a2b3" font-size="11" text-anchor="middle">${i+1}</text>`;});
   return s+`<line x1="0" x2="100%" y1="${h-y(X.down)}" y2="${h-y(X.down)}" stroke="#34d399" stroke-dasharray="4 4"/></svg>`;}
+// one line per rep: its grade (depth %), and where it lost points or why it was good
+function repRows(reps,X){if(!reps||!reps.length||X.kind==="hold")return"";const tg=pct(X.down),sec=ms=>(ms/1000).toFixed(1)+" s",fl=id=>(X.faults.find(f=>f.id===id)||{}).label||id;
+  return `<ol class="reprows" aria-label="Grade of each rep">${reps.map((r,i)=>{const d=r.depth??pct(r.bottom),part=r.kind==="partial";
+    const why=part?(r.missing?(r.missing==="arms"?"hands did not reach overhead":"feet did not go wide"):`${Math.max(1,tg-d)} points short of ${tg}%`):(r.faults&&r.faults.length?r.faults.map(fl).join(", "):(X.kind==="cycle"?"full range":"full depth"));
+    const t=r.tempo&&r.tempo.down!=null&&r.tempo.up!=null?`down ${sec(r.tempo.down)} · up ${sec(r.tempo.up)}`:"";
+    return `<li class="${part?"p":r.faults&&r.faults.length?"f":"g"}"><b>Rep ${i+1}</b><span class="sc">${d}%</span><span class="w">${why}</span><span class="t">${t}</span></li>`;}).join("")}</ol>`;}
 function renderSummary(sum,saveLine){const X=EXERCISES[sum.exercise];const card=$("cardSum");
   const mistakes=st.snaps.map((s,i)=>({s,i})).filter(o=>o.s.kind!=="best"),best=st.snaps.find(s=>s.kind==="best");
   if(X.kind==="hold"){card.innerHTML=`<h2>${sum.good_s>=st.targetHold?"Target hit! ":""}Plank done</h2><p>${saveLine}</p><div id="restBox" class="rest"></div>
@@ -591,7 +602,7 @@ function renderSummary(sum,saveLine){const X=EXERCISES[sum.exercise];const card=
      <div class="stat"><span>Partial</span><b style="color:${sum.partial_reps?"var(--warn)":"inherit"}">${sum.partial_reps}</b></div>
      ${sum.form_checked===false?`<div class="stat"><span>Target</span><b>${sum.target}</b></div>`:`<div class="stat"><span>Form score</span><b>${sum.form_score??"–"}${sum.form_score!=null?"%":""}</b></div>`}
      <div class="stat"><span>${X.kind==="cycle"?"Avg range":"Avg depth"}</span><b>${sum.avg_depth??"–"}${sum.avg_depth!=null?"%":""}</b></div></div>
-   <div class="muted" style="font-size:13px">${X.kind==="cycle"?"Range of each rep":"Depth of each rep"} – taller = ${X.kind==="cycle"?"wider":"deeper"} · dashed line = target (${pct(X.down)}%)</div>${bars(sum.reps,X)}
+   <div class="muted" style="font-size:13px">${X.kind==="cycle"?"Range of each rep":"Depth of each rep"} – taller = ${X.kind==="cycle"?"wider":"deeper"} · dashed line = target (${pct(X.down)}%)</div>${bars(sum.reps,X)}${repRows(sum.reps,X)}
    ${mistakes.length?`<h3 style="margin:16px 0 0;font-size:16px">What to fix</h3><div class="shots">${mistakes.map(o=>`<figure><img src="${o.s.url}" alt="${o.s.meta.label}"><figcaption><b>${o.s.meta.label}</b> · rep ${o.s.meta.rep}<br>${o.s.meta.tip}</figcaption></figure>`).join("")}</div>`
      :(sum.form_checked===false?(X.kind==="cycle"?"":`<p class="muted" style="font-size:13px;margin-top:12px">Form tips are off – turn them on in ⚙ (beta).</p>`):sum.good_reps?`<p style="color:var(--good);margin-top:14px;font-weight:700">Clean set – no form issues detected.</p>`:"")}
    ${best?`<h3 style="margin:16px 0 0;font-size:16px">Your best rep</h3><div class="shots"><figure><img src="${best.url}" alt="Best rep"><figcaption>${best.meta.tip}</figcaption></figure></div>`:""}
