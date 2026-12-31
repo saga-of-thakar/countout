@@ -16,14 +16,14 @@ No app, no account, no subscription. **Your video never leaves your device** –
 - Works with the camera **in front of you, to the side or anywhere in between** – on a laptop or a **phone** (front or back camera)
 - **Checks your framing first** and tells you what's wrong ("step back – your feet are cut off") instead of counting garbage
 - **You start it:** tap Start, get into position during a short countdown (5 s, or 8 s for floor exercises on a phone); the set finishes when you reach your target or stop moving
-- Live depth meter and cues: *Go deeper*, *Chest up*, *Hips sagging*
+- Live depth meter and the cue *Go deeper*. Form tips (*Chest up*, *Hips sagging*) are in beta and off by default; turn them on in ⚙
 - After each set: the grade of every rep, an annotated **photo of each rep to fix** with a tip, and your **best rep** to copy
 - After two sets, your history names the one thing to **work on next**
 - History of your sets, kept in this browser, with **Download my history**
 
 ## Privacy
 
-Your camera video and workout results **never leave your device** – nothing about you is sent to the maker or anyone else. No account, no tracking. When the page opens, the browser downloads the app (GitHub Pages) and the pose model and libraries (Google, jsDelivr); after that everything runs locally. History is stored only in that browser (IndexedDB): clearing site data or switching browser/device starts fresh, so download a copy if you want to keep it.
+Your camera video and workout results **never leave your device** – nothing about you is sent to the maker or anyone else. No account, no tracking. When the page opens, the browser downloads the app (GitHub Pages) and the pose model and libraries (Google, jsDelivr); after that all video processing runs locally. One exception is the spoken count: it uses your browser's own voice, and some browser voices (for example the Google voices in Chrome) turn text into speech on the voice maker's servers. Turn the voice off, or pick a voice built into your device, to avoid that. History is stored only in that browser (IndexedDB): clearing site data or switching browser/device starts fresh, so download a copy if you want to keep it.
 
 ## Use it
 
@@ -53,11 +53,24 @@ In one line: **on-device computer vision finds your joints; simple, open rules c
 
 ## Tests
 
-The rep engine has no browser dependencies. On macOS:
+The rep engine has no browser dependencies, so the tests replay recorded sets without a camera:
 
 ```sh
-/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc -m test.mjs
+npm test                 # needs Node 22.7 or later, nothing to install
 ```
+
+On a Mac without Node: `/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc -m test.mjs`
+
+**Real clips against a hand count** (28 test sets in total, these four are real people):
+
+| Clip | Hand count | CountOut |
+|---|---|---|
+| Push-ups | 7 | 7 (5 good, 2 short) |
+| Squats, clip 1 | 3 | 3 |
+| Squats, clip 2 | 3 | 3 |
+| Walking lunges, from the side | 4 | 4 |
+
+This is a small sample of 17 reps, and these clips were used while tuning the engine. It checks the count. The depth percentage has not been checked against an independent measurement.
 
 `fixtures/` holds synthetic sets (squats, push-ups, jumping jacks, plank, hand raises) from a 3D skeleton viewed side-on, front-on and at 45° (`make_fixtures.py`) and pose recordings from real workout clips with hand-counted reps (`fixtures/real/`: push-ups, squats front and side, lunges). Recordings contain joint coordinates only, no video.
 
