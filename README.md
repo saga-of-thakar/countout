@@ -50,6 +50,7 @@ In one line: **on-device computer vision finds your joints; simple, open rules c
 - **Push-up depth:** vertical drop of the shoulders toward the hands, relative to your top position.
 - **Depth %:** 100 % = hips at knee level (squat) or shoulders at half height (push-up). A good rep is 89 %+.
 - Code: `engine.js` (pure rep logic, no DOM), `index.html` (coach), `report.html` (history), `store.js` (IndexedDB).
+- `v18/` is an older build, kept on purpose. It was the last one seen working on the phone when a later build showed a black camera screen, so it was the baseline for finding that bug. `camtest.html` is the bare camera test from the same hunt. Compare `v18/index.html` with `index.html` to see how the camera start changed.
 
 ## Tests
 
