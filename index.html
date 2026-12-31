@@ -291,6 +291,7 @@ body.intro #idleStrip,body.intro #go,body.intro #footBar{display:none!important}
     <div class="srow"><span>Reps per set</span><div class="stepper" aria-label="Target reps"><button id="tminus" aria-label="Fewer reps">−</button><span id="tval">10 reps</span><button id="tplus" aria-label="More reps">+</button></div></div>
     <div class="srow"><span>Voice coach</span><div class="tog" id="tVoice" role="switch" aria-checked="true" tabindex="0"><span class="dot"></span>On</div></div>
     <div class="srow"><span>Voice</span><select id="voiceSel" aria-label="Coach voice"></select></div>
+    <p class="muted" style="font-size:12px;margin:0 0 8px">Online voices, such as the Google ones, may send the spoken words to the voice provider. Your video is never sent.</p>
 
     <div class="srow"><span>Form tips <sup class="beta">beta</sup><br><small class="muted">squats, push-ups, lunges</small></span><div class="tog" id="tForm" role="switch" aria-checked="false" tabindex="0"><span class="dot"></span>Off</div></div>
     <div class="srow"><span>Rest between sets</span><select id="restSel" aria-label="Rest timer"><option value="0">Off</option><option value="30">30 s</option><option value="45">45 s</option><option value="60">60 s</option><option value="90">90 s</option><option value="120">2 min</option></select></div>
@@ -327,11 +328,11 @@ body.intro #idleStrip,body.intro #go,body.intro #footBar{display:none!important}
     <p>First, raise a hand and watch it track you.</p>
     <button class="btn primary" id="introGo">Start with sound</button>
     <div><button class="btn linkish" id="introSkip">Skip – go straight to my workout</button></div>
-    <div class="privacy">🔒<span>Your video stays on this device. No account, nothing uploaded.</span></div></div>
+    <div class="privacy">🔒<span>Your video stays on this device and is never uploaded. No account.</span></div></div>
   <div id="countdown" class="hidden"></div>
   <!-- loading / error -->
   <div class="card hidden" id="cardLoad"><h2><span class="spin"></span><span id="loadT">Starting camera…</span></h2><p id="loadS">Starting up…</p><p id="loadInfo" class="hidden" style="font:11px/1.35 ui-monospace,Menlo,monospace;color:var(--warn);word-break:break-word;-webkit-user-select:text;user-select:text"></p><button class="btn primary hidden" id="retryBtn" onclick="location.reload()">Try again</button>
-    <div class="privacy">🔒<span><b>Private by design.</b> Your camera video and workout results never leave this device – nothing about you is sent to the maker (Sagar Thakar) or anyone else. No account, no tracking. The app and its pose model are downloaded the first time (from GitHub, jsDelivr and Google) and kept in this browser; after that it runs entirely in your browser. Your history is saved only in this browser – download a copy anytime from ⚙ Settings.</span></div></div>
+    <div class="privacy">🔒<span><b>Private by design.</b> Your camera video, photos and saved history never leave this device, and nothing is sent to the maker (Sagar Thakar). No account, no tracking. <b>One exception, the voice coach:</b> it uses your browser’s voices, and online ones (for example the Google voices in Chrome) may send the spoken words, such as “three” or “go deeper”, to the voice provider. To avoid that, pick a voice built into your device, or turn the voice off, in ⚙ Settings. The app and its pose model are downloaded the first time (from GitHub, jsDelivr and Google) and kept in this browser; after that the tracking and grading run entirely in your browser. Your history is saved only in this browser – download a copy anytime from ⚙ Settings.</span></div></div>
   <!-- setup checklist -->
   <div class="card hidden" id="exSheet" role="dialog" aria-label="Choose an exercise"><h2>Choose an exercise</h2><div class="tiles" id="tilesSheet"></div></div>
   <div class="card hidden" id="cardIdle"><div class="tiles" id="tilesIdle"></div></div>
@@ -350,7 +351,7 @@ import {saveSession,saveSnapshot,saveRecording,pruneRecordings,exportAll,listSes
 
 const $=id=>document.getElementById(id);
 const IDS=[11,12,13,14,15,16,23,24,25,26,27,28];
-const BUILD="2026.12.08-42";
+const BUILD="2026.12.31-43";
 const pct=a=>Math.max(0,Math.min(100,Math.round((180-a)/0.9)));   // depth score: 100% = hips at knee level / shoulders at half height
 const Q=new URLSearchParams(location.search), REPLAY=Q.get("replay"), VIDEO=Q.get("video"), SPEED=+(Q.get("speed")||1);
 const store={get(k,d){try{const v=localStorage.getItem("fc."+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("fc."+k,JSON.stringify(v))}catch{}}};

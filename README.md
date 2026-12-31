@@ -23,7 +23,11 @@ No app, no account, no subscription. **Your video never leaves your device** –
 
 ## Privacy
 
-Your camera video and workout results **never leave your device** – nothing about you is sent to the maker or anyone else. No account, no tracking. When the page opens, the browser downloads the app (GitHub Pages) and the pose model and libraries (Google, jsDelivr); after that all video processing runs locally. One exception is the spoken count: it uses your browser's own voice, and some browser voices (for example the Google voices in Chrome) turn text into speech on the voice maker's servers. Turn the voice off, or pick a voice built into your device, to avoid that. History is stored only in that browser (IndexedDB): clearing site data or switching browser/device starts fresh, so download a copy if you want to keep it.
+Your camera video, photos and saved history **never leave your device**, and nothing is sent to the maker. No account, no tracking. When the page opens, the browser downloads the app (GitHub Pages) and the pose model and libraries (Google, jsDelivr); after that the tracking and grading run locally.
+
+**One exception, the voice coach:** it uses your browser's voices. Online ones, for example the Google voices in Chrome, may send the spoken words ("three", "go deeper") to the voice provider. To avoid that, pick a voice built into your device, or turn the voice off, in ⚙.
+
+History is stored only in that browser (IndexedDB): clearing site data or switching browser/device starts fresh, so download a copy if you want to keep it.
 
 ## Use it
 
